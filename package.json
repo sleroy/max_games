@@ -10,7 +10,7 @@
     "test": "node scripts/check-syntax.mjs && node games/peche_game/tests/run.mjs"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^8.7.1",
     "vite": "^7.0.0",
     "vite-plugin-pwa": "^2.0.0"
   },
