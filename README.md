@@ -79,3 +79,9 @@ Le code de ce dépôt est publié sous licence [MIT](LICENSE) (© 2026 sleroy).
 
 Les ressources tierces (images, sons, textures, bibliothèques comme three.js) gardent
 **leur propre licence** : voir [`games/peche_game/assets/CREDITS.txt`](games/peche_game/assets/CREDITS.txt).
+
+---
+
+## Author
+
+Maintained by [Sylvain Leroy](https://sylvainleroy.com/). More articles on AWS migration, Java modernization and AI agents on the [blog](https://sylvainleroy.com/).
