@@ -74,17 +74,62 @@ button, select, input { font: inherit; color: inherit; }
     white-space: nowrap;
 }
 
-.hud-objectif { flex: 1; color: var(--texte-doux); font-size: 0.95rem; }
+.hud-objectif { flex: 1; min-width: 0; color: var(--texte-doux); font-size: 0.95rem; }
+
+.choix-vue {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(7, 11, 17, 0.72);
+    border: 1px solid var(--bord);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.btn-vue {
+    border: 0;
+    background: transparent;
+    color: var(--texte-doux);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 0.32rem 0.6rem;
+    min-height: 30px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn-vue:hover:not(.actif):not(:disabled) {
+    color: var(--texte);
+    background: rgba(230, 226, 214, 0.08);
+}
+
+.btn-vue.actif {
+    color: #1a1206;
+    background: linear-gradient(180deg, #f2a94b, #d68a2e);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn-vue:disabled { opacity: 0.5; cursor: progress; }
 
 #zone-carte { position: relative; flex: 1; min-height: 0; }
 
-#carte {
+#carte,
+#carte3d {
     display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     touch-action: manipulation;
     cursor: pointer;
 }
+
+#carte[hidden],
+#carte3d[hidden] { display: none; }
 
 .banniere {
     position: absolute;
@@ -961,6 +1006,8 @@ input:focus-visible {
    Petits écrans
    --------------------------------------------------------------------------- */
 @media (max-width: 620px) {
+    #hud-haut { gap: 0.55rem; padding: 0.45rem 0.6rem; }
+    .btn-vue { padding: 0.3rem 0.5rem; }
     .barre-heros { padding: 0.4rem 0.55rem; }
     .barre-heros .cartes-heros { gap: 0.45rem; }
     .barre-heros .carte-heros { min-width: 148px; min-height: 58px; padding: 0.25rem 0.65rem 0.25rem 0.3rem; }

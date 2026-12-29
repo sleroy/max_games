@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WH40k — Tactique</title>
     <meta name="description" content="WH40k : jeu de tactique au tour par tour sur grille hexagonale — campagne, escouade de Space Marines, XP et niveaux.">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
     <div id="app">
@@ -14,11 +14,16 @@
             <header id="hud-haut">
                 <div id="hud-tour" class="hud-tour">Tour 1</div>
                 <div id="hud-objectif" class="hud-objectif">Objectif</div>
+                <div class="choix-vue" role="group" aria-label="Mode d'affichage">
+                    <button id="btn-vue-2d" class="btn-vue actif" type="button" aria-pressed="true" title="Vue 2D (Tacticus)">2D</button>
+                    <button id="btn-vue-3d" class="btn-vue" type="button" aria-pressed="false" title="Vue 3D (Three.js)">3D</button>
+                </div>
                 <button id="btn-menu" class="btn-fantome" type="button">Menu</button>
             </header>
             <div id="barre-heros" class="barre-heros" aria-label="Escouade"></div>
             <main id="zone-carte">
                 <canvas id="carte" aria-label="Carte de combat hexagonale"></canvas>
+                <canvas id="carte3d" aria-label="Carte de combat hexagonale en 3D" hidden></canvas>
                 <div id="banniere" class="banniere" hidden></div>
             </main>
             <footer id="hud-bas">
@@ -40,6 +45,6 @@
         }
     }
     </script>
-    <script type="module" src="script.js?v=3"></script>
+    <script type="module" src="script.js?v=4"></script>
 </body>
 </html>

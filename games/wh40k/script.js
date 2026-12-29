@@ -15,15 +15,22 @@ import { cle } from './hex.js';
 
 const store = window.localStorage;
 const canvas = document.getElementById('carte');
+const canvas3d = document.getElementById('carte3d');
+const zoneCarte = document.getElementById('zone-carte');
 const modale = document.getElementById('modale');
 const ecranJeu = document.getElementById('ecran-jeu');
 const btnFinTour = document.getElementById('btn-fin-tour');
 const btnEffacer = document.getElementById('btn-effacer');
 const btnMenu = document.getElementById('btn-menu');
+const btnVue2d = document.getElementById('btn-vue-2d');
+const btnVue3d = document.getElementById('btn-vue-3d');
 
-// Rendu 2D canvas (style Tacticus) : un seul contexte 2D, jamais de WebGL
-// sur ce canvas (un canvas ne peut pas porter à la fois du 2D et du WebGL).
+// Rendu 2D canvas (style Tacticus) = vue principale. La vue 3D utilise un
+// second canvas : un même canvas ne peut pas porter à la fois du 2D et du WebGL.
 const ctx = canvas.getContext('2d');
+let rendu3d = null;
+let partie3d = null;
+let changementVueEnCours = false;
 
 const etat = {
     ecran: 'accueil',
@@ -45,6 +52,7 @@ const etat = {
     cadrage: null,
     tailleCanvas: { largeur: 800, hauteur: 600 },
     phaseEnnemiEnCours: false,
+    vue: '2d',
 };
 let alea = IA.prng(1);
 let jetonCombat = 0;
@@ -253,9 +261,78 @@ function afficherArmurerie() {
 // ---------------------------------------------------------------------------
 // Combat
 // ---------------------------------------------------------------------------
+function estVue3D() {
+    return etat.vue === '3d' && !!rendu3d;
+}
+
+function majBoutonsVue() {
+    const en3d = etat.vue === '3d';
+    if (btnVue2d) {
+        btnVue2d.classList.toggle('actif', !en3d);
+        btnVue2d.setAttribute('aria-pressed', String(!en3d));
+    }
+    if (btnVue3d) {
+        btnVue3d.classList.toggle('actif', en3d);
+        btnVue3d.setAttribute('aria-pressed', String(en3d));
+    }
+}
+
+function majPartie3D() {
+    if (!rendu3d || etat.vue !== '3d' || !etat.partie) return;
+    if (partie3d !== etat.partie) {
+        rendu3d.definirPartie(etat.partie);
+        partie3d = etat.partie;
+    }
+}
+
+async function changerVue(vue) {
+    if (vue === etat.vue || changementVueEnCours) return;
+    if (vue === '2d') {
+        etat.vue = '2d';
+        canvas.hidden = false;
+        canvas3d.hidden = true;
+        majBoutonsVue();
+        redimensionner();
+        return;
+    }
+    changementVueEnCours = true;
+    if (btnVue2d) btnVue2d.disabled = true;
+    if (btnVue3d) btnVue3d.disabled = true;
+    try {
+        if (!rendu3d) {
+            try {
+                const module3d = await import('./rendu3d.js?v=4');
+                rendu3d = module3d.creerRendu3D(canvas3d);
+            } catch (erreur) {
+                console.warn('WH40k : chargement du rendu 3D impossible —', erreur && erreur.message);
+                rendu3d = null;
+            }
+        }
+        if (!rendu3d) {
+            if (etat.ecran === 'combat' || etat.ecran === 'deploiement') {
+                Interface.afficherBanniere('Vue 3D indisponible — vue 2D conservée');
+                setTimeout(() => {
+                    if (etat.ecran === 'combat' || etat.ecran === 'deploiement') Interface.afficherBanniere('');
+                }, 1800);
+            }
+            return;
+        }
+        canvas.hidden = true;
+        canvas3d.hidden = false;
+        etat.vue = '3d';
+        majPartie3D();
+        majBoutonsVue();
+        redimensionner();
+    } finally {
+        changementVueEnCours = false;
+        if (btnVue2d) btnVue2d.disabled = false;
+        if (btnVue3d) btnVue3d.disabled = false;
+    }
+}
+
 function redimensionner() {
     if (!etat.partie) return;
-    const rect = canvas.getBoundingClientRect();
+    const rect = zoneCarte.getBoundingClientRect();
     const largeur = Math.max(240, rect.width);
     const hauteur = Math.max(240, rect.height);
     etat.tailleCanvas = { largeur, hauteur };
@@ -264,6 +341,7 @@ function redimensionner() {
     canvas.height = Math.round(hauteur * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     etat.cadrage = Rendu.calculerCadrage(largeur, hauteur, etat.partie.carte);
+    if (estVue3D()) rendu3d.redimensionner(largeur, hauteur);
 }
 
 /** Étape 1 avant une mission : choisir les héros qui y participent. */
@@ -338,6 +416,7 @@ function demarrerDeploiement() {
     etat.phaseEnnemiEnCours = false;
     cacherModale();
     ecranJeu.hidden = false;
+    if (estVue3D()) majPartie3D();
     Interface.afficherBanniere('');
     rafraichir();
     redimensionner();
@@ -401,11 +480,15 @@ function rafraichir() {
 
 function surClicCanvas(evenement) {
     if (!etat.partie || (etat.ecran !== 'combat' && etat.ecran !== 'deploiement')) return;
+    const cible = evenement.currentTarget;
+    if (!cible || cible.hidden) return;
     const partie = etat.partie;
-    const rect = canvas.getBoundingClientRect();
+    const rect = cible.getBoundingClientRect();
     const x = evenement.clientX - rect.left;
     const y = evenement.clientY - rect.top;
-    const caseClic = Rendu.hexDepuisPixel(x, y, etat.cadrage, partie.carte);
+    const caseClic = estVue3D()
+        ? rendu3d.caseDepuisPixel(x, y, partie.carte)
+        : Rendu.hexDepuisPixel(x, y, etat.cadrage, partie.carte);
     if (!caseClic) return;
     const unite = Combat.uniteEn(partie, caseClic.q, caseClic.r);
     const selection = etat.selection;
@@ -649,6 +732,11 @@ function boucle() {
         etat.animations = etat.animations.filter(a => !Rendu.animationTerminee(a, maintenant));
     }
     etat.temps = maintenant;
+    if (estVue3D()) {
+        majPartie3D();
+        rendu3d.dessiner(etat);
+        return;
+    }
     Rendu.dessiner(ctx, {
         largeur: etat.tailleCanvas.largeur,
         hauteur: etat.tailleCanvas.hauteur,
@@ -667,6 +755,10 @@ function boucle() {
 
 // --- Branchements ------------------------------------------------------------
 canvas.addEventListener('click', surClicCanvas);
+canvas3d.addEventListener('click', surClicCanvas);
+if (btnVue2d) btnVue2d.addEventListener('click', () => changerVue('2d'));
+if (btnVue3d) btnVue3d.addEventListener('click', () => changerVue('3d'));
+majBoutonsVue();
 ecranJeu.addEventListener('click', (evenement) => {
     const bouton = evenement.target.closest('[data-action]');
     if (!bouton) return;
@@ -705,4 +797,8 @@ requestAnimationFrame(boucle);
 afficherAccueil();
 
 // Point d'entrée de diagnostic (tests navigateur / console).
-window.__wh40k = { etat };
+window.__wh40k = {
+    etat,
+    changerVue,
+    get rendu3d() { return rendu3d; },
+};
