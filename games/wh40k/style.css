@@ -156,7 +156,14 @@ button, select, input { font: inherit; color: inherit; }
     box-shadow: 0 0 0 1px rgba(63, 224, 160, 0.65), 0 0 14px rgba(63, 224, 160, 0.35);
 }
 
-.portrait-svg { width: 42px; height: 42px; flex-shrink: 0; }
+.portrait-svg {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    object-fit: cover;
+    object-position: 50% 28%;
+    border-radius: 4px;
+}
 
 .carte-infos { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
 

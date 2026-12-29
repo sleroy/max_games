@@ -410,16 +410,11 @@ export function htmlRapport(rapport, mission) {
 // ---------------------------------------------------------------------------
 /** Portrait stylisé d'un marine (casque vu de face, SVG dessiné en code). */
 function portraitSvg(unite) {
-    const couleur = unite.classe === 'archiviste' ? '#3a4f9e' : '#3f6ad8';
-    const accent = unite.classe === 'archiviste' ? '#5fb49c' : '#f2a94b';
-    return '<svg class="portrait-svg" viewBox="0 0 48 48" aria-hidden="true">'
-        + '<circle cx="24" cy="24" r="23" fill="#0f1a2b"/>'
-        + '<path d="M24 7c-8 0-13 5-13 13v6h5v-6h16v6h5v-6c0-8-5-13-13-13z" fill="' + couleur + '"/>'
-        + '<rect x="14" y="25" width="20" height="6" rx="2" fill="#0a1018"/>'
-        + '<rect x="16.5" y="27" width="15" height="2.4" rx="1.2" fill="#8fe6ff"/>'
-        + '<path d="M18 33h12l-2 7h-8z" fill="' + couleur + '"/>'
-        + '<circle cx="24" cy="36.5" r="2" fill="' + accent + '"/>'
-        + '</svg>';
+    const src = unite.classe === 'sergent'
+        ? 'assets/portrait-space-marine-1.webp'
+        : 'assets/portrait-space-marine-2.webp';
+    const nom = echappe(unite.nom || unite.classe || 'Héros');
+    return '<img class="portrait-svg" src="' + src + '" alt="Portrait de ' + nom + '" loading="lazy">';
 }
 
 /** Carte de héros (façon Tacticus) : portrait, nom, barre de PV, capacité. */

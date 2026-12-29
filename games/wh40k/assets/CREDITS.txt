@@ -5,7 +5,12 @@ Fichier : assets/three.module.js (copie locale, la même que games/peche_game).
 
 Modèles, textures, sons : TOUT est généré par le code du jeu (géométries
 procédurales, textures dessinées en canvas, sons synthétisés en Web Audio).
-Aucune image, police ou musique externe n'est utilisée dans ce jeu.
-Aucun élément officiel Games Workshop n'est copié (noms et inspiration
-seulement) : les Space Marines, Nécrons et Orks sont des modèles low-poly
-originaux dessinés en code.
+Aucune police ou musique externe n'est utilisée dans ce jeu.
+
+Portraits cosplay (adaptés en 700 × 700 WebP) :
+- portrait-space-marine-1.webp : "Hunting aliens - Space Marine Cosplay at
+  Awesome Con 2021", keyofnight, Wikimedia Commons, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Hunting_aliens_-_Space_Marine_Cosplay_at_Awesome_Con_2021.jpg
+- portrait-space-marine-2.webp : "Space Marine Cosplay - MCM Comic Con 2016",
+  Altan Dilan, Wikimedia Commons, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Space_Marine_Cosplay_-_MCM_Comic_Con_2016_(27122904700).jpg
