@@ -279,7 +279,7 @@ Préfère les ressources **CC0**.
 | 5 | ❌⭕ Jeu de Morpion | `games/jeu1/` | JavaScript | [jouer](https://sleroy.github.io/max_games/games/jeu1/) |
 | 6 | 🟢 Slime Adventure | `games/slime_game/` | Canvas 2D | [jouer](https://sleroy.github.io/max_games/games/slime_game/) |
 | 7 | 📄 Page de démo | `games/page 1/` | HTML | [voir](https://sleroy.github.io/max_games/games/page%201/) |
-| 8 | ⚔️ WH40k — Tactique | `games/wh40k/` | Canvas 2D | [jouer](https://sleroy.github.io/max_games/games/wh40k/) |
+| 8 | ⚔️ WH40k — Tactique | `games/wh40k/` | three.js + Canvas 2D | [jouer](https://sleroy.github.io/max_games/games/wh40k/) |
 
 **Total : 8 entrées.**
 
@@ -359,7 +359,9 @@ Suivi des idées : `idées.md` à la racine (ignoré par git, ne pas modifier sa
 | `progression.js` | XP, niveaux, caractéristiques, compétences/spécialités |
 | `armurerie.js` | équipement (armes, armures, capacités) et butin |
 | `campagne.js` | escouade, rapport de mission, déblocages, sauvegarde localStorage |
-| `rendu.js` | dessin canvas : hex, unités, surbrillances, animations |
+| `rendu3d.js` | **rendu three.js** : terrain hexagonal en relief, personnages low-poly procéduraux, décors, lumières/ombres, effets (repli automatique sur `rendu.js` si WebGL absent) |
+| `rendu.js` | rendu canvas 2D de secours : hex, unités, surbrillances, animations |
+| `assets/three.module.js` | three.js r160 local (MIT), voir `assets/CREDITS.txt` |
 | `interface.js` | écrans HTML : accueil, création, campagne, armurerie, rapport, HUD |
 | `sound.js` | sons synthétisés Web Audio |
 | `tests/` | harnais + `scenario-01` à `scenario-09` (`node games/wh40k/tests/run.mjs`) |

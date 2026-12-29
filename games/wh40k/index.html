@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WH40k — Tactique</title>
     <meta name="description" content="WH40k : jeu de tactique au tour par tour sur grille hexagonale — campagne, escouade de Space Marines, XP et niveaux.">
-    <link rel="stylesheet" href="style.css?v=1">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
     <div id="app">
@@ -29,6 +29,13 @@
         <!-- Accueil, création d'escouade, campagne, armurerie, rapport -->
         <div id="modale" class="modale" hidden></div>
     </div>
-    <script type="module" src="script.js?v=1"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./assets/three.module.js"
+        }
+    }
+    </script>
+    <script type="module" src="script.js?v=2"></script>
 </body>
 </html>

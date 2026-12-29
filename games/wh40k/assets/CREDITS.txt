@@ -1,0 +1,11 @@
+WH40k — Tactique (games/wh40k) — crédits des ressources
+
+Bibliothèque 3D : three.js r160 (licence MIT) — https://threejs.org/
+Fichier : assets/three.module.js (copie locale, la même que games/peche_game).
+
+Modèles, textures, sons : TOUT est généré par le code du jeu (géométries
+procédurales, textures dessinées en canvas, sons synthétisés en Web Audio).
+Aucune image, police ou musique externe n'est utilisée dans ce jeu.
+Aucun élément officiel Games Workshop n'est copié (noms et inspiration
+seulement) : les Space Marines, Nécrons et Orks sont des modèles low-poly
+originaux dessinés en code.

@@ -9,7 +9,7 @@ publiés sur **GitHub Pages**.
 
 | Jeu | Description | Dossier |
 |---|---|---|
-| ⚔️ **WH40k — Tactique** | Tactique au tour par tour sur carte hexagonale : campagne, escouade personnalisable, XP/niveaux, armurerie | [`games/wh40k/`](games/wh40k/) |
+| ⚔️ **WH40k — Tactique** | Tactique au tour par tour en 3D (three.js) sur carte hexagonale : campagne, escouade personnalisable, XP/niveaux, armurerie | [`games/wh40k/`](games/wh40k/) |
 | 🎣 **L'étang du Bois Neuf** | Jeu de pêche en 3D (three.js) — vent, ferrage, épreuve de force | [`games/peche_game/`](games/peche_game/) |
 | ⛏️ **Minecraft en JavaScript** | Clone de Minecraft en 3D (three.js) | [`games/minecraft/`](games/minecraft/) |
 | 🌐 **Minecraft JS — Version Online** | Version enrichie (survie, monstres, craft) | [`games/minecraft-online/`](games/minecraft-online/) |

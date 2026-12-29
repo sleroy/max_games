@@ -353,6 +353,37 @@ export function htmlRapport(rapport, mission) {
 // ---------------------------------------------------------------------------
 // HUD du combat (DOM)
 // ---------------------------------------------------------------------------
+/** Portrait stylisé d'un marine (casque vu de face, SVG dessiné en code). */
+function portraitSvg(unite) {
+    const couleur = unite.classe === 'archiviste' ? '#3a4f9e' : '#3f6ad8';
+    const accent = unite.classe === 'archiviste' ? '#5fb49c' : '#f2a94b';
+    return '<svg class="portrait-svg" viewBox="0 0 48 48" aria-hidden="true">'
+        + '<circle cx="24" cy="24" r="23" fill="#0f1a2b"/>'
+        + '<path d="M24 7c-8 0-13 5-13 13v6h5v-6h16v6h5v-6c0-8-5-13-13-13z" fill="' + couleur + '"/>'
+        + '<rect x="14" y="25" width="20" height="6" rx="2" fill="#0a1018"/>'
+        + '<rect x="16.5" y="27" width="15" height="2.4" rx="1.2" fill="#8fe6ff"/>'
+        + '<path d="M18 33h12l-2 7h-8z" fill="' + couleur + '"/>'
+        + '<circle cx="24" cy="36.5" r="2" fill="' + accent + '"/>'
+        + '</svg>';
+}
+
+/** Carte de héros (façon Tacticus) : portrait, nom, barre de PV, capacité. */
+function carteHeros(unite, selection) {
+    const ratio = unite.pvMax > 0 ? Math.max(0, Math.min(1, unite.pv / unite.pvMax)) : 0;
+    const classes = ['carte-heros'];
+    if (selection === unite) classes.push('selectionnee');
+    if (unite.aJoue.action && unite.aJoue.deplacement) classes.push('epuisee');
+    const couleurPV = ratio > 0.5 ? '#6fcf7a' : ratio > 0.25 ? '#f2a94b' : '#c4443a';
+    return '<button type="button" class="' + classes.join(' ') + '" data-action="choisir-marine" data-id="' + echappe(unite.id) + '">'
+        + portraitSvg(unite)
+        + '<span class="carte-infos">'
+        + '<span class="carte-nom">' + echappe(unite.nom) + '</span>'
+        + '<span class="barre-pv"><span style="width:' + Math.round(ratio * 100) + '%;background:' + couleurPV + '"></span></span>'
+        + '<span class="carte-pv">' + unite.pv + '/' + unite.pvMax + ' PV'
+        + (unite.capacite ? ' · ' + echappe(unite.capacite.nom) : '') + '</span>'
+        + '</span></button>';
+}
+
 export function majHud(etat) {
     const { partie, selection, modeCapacite, objectif } = etat;
     if (!partie) return;
@@ -365,35 +396,40 @@ export function majHud(etat) {
     if (btnFin) btnFin.disabled = partie.phase !== 'joueur' || !!partie.resultat;
     if (!fiche) return;
 
+    const marines = partie.unites.filter(u => u.equipe === 'joueur');
+    const cartes = marines.map(u => carteHeros(u, selection)).join('');
+
+    let detail;
     if (!selection || selection.pv <= 0) {
-        fiche.innerHTML = '<p class="aide">Touchez un marine pour le déplacer, attaquer ou utiliser sa capacité.</p>';
-        return;
+        detail = '<div class="fiche-detail"><p class="aide">Touchez une carte de héros ou un marine sur la carte pour agir.</p></div>';
+    } else {
+        const u = selection;
+        const dispo = capaciteUtilisable(partie, u);
+        let texteBouton = 'Aucune capacité';
+        if (u.capacite) {
+            if (modeCapacite) texteBouton = 'Choisissez une cible… (annuler)';
+            else if (u.aJoue.action) texteBouton = u.capacite.nom + ' (utilisée)';
+            else if (u.capacite.rechargeRestante > 0) texteBouton = u.capacite.nom + ' (recharge : ' + u.capacite.rechargeRestante + ')';
+            else texteBouton = u.capacite.nom + ' (prête)';
+        }
+        const degats = u.arme.degats + (u.arme.type === 'melee' ? u.bonusMelee : u.bonusDistance);
+        detail = '<div class="fiche-detail">'
+            + '<div class="fiche-nom">' + echappe(u.nom)
+            + '<span class="fiche-grade">' + echappe(u.marine ? gradeDe(u.marine.niveau) : '') + '</span></div>'
+            + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' · 🛡 Sv ' + (u.sauvegarde || 3) + '+'
+            + ' · T ' + (u.endurance || 4) + ' · F ' + (u.force || 4)
+            + ' · 👟 ' + u.deplacement + ' · ⚔ ' + degats + ' dég.</div>'
+            + '<div class="fiche-arme">' + echappe(u.arme.nom) + ' · '
+            + (u.arme.type === 'melee' ? 'mêlée' : 'tir ' + u.arme.porteeMin + '-' + u.arme.porteeMax)
+            + ' · ' + u.arme.degats + ' dégâts</div>'
+            + '<div class="fiche-actions">'
+            + '<button class="btn-capacite' + (modeCapacite ? ' actif' : '') + '" data-action="capacite" data-id="' + echappe(u.id) + '"'
+            + (u.capacite && (modeCapacite || dispo.ok) ? '' : ' disabled') + '>' + echappe(texteBouton) + '</button>'
+            + '<span class="fiche-etat">Déplacement : ' + (u.aJoue.deplacement ? 'utilisé' : 'disponible')
+            + ' · Action : ' + (u.aJoue.action ? 'utilisée' : 'disponible') + '</span>'
+            + '</div></div>';
     }
-    const u = selection;
-    const dispo = capaciteUtilisable(partie, u);
-    let texteBouton = 'Aucune capacité';
-    if (u.capacite) {
-        if (modeCapacite) texteBouton = 'Choisissez une cible… (annuler)';
-        else if (u.aJoue.action) texteBouton = u.capacite.nom + ' (utilisée)';
-        else if (u.capacite.rechargeRestante > 0) texteBouton = u.capacite.nom + ' (recharge : ' + u.capacite.rechargeRestante + ')';
-        else texteBouton = u.capacite.nom + ' (prête)';
-    }
-    const degats = u.arme.degats + (u.arme.type === 'melee' ? u.bonusMelee : u.bonusDistance);
-    fiche.innerHTML =
-        '<div class="fiche-nom">' + echappe(u.nom)
-        + '<span class="fiche-grade">' + echappe(u.marine ? gradeDe(u.marine.niveau) : '') + '</span></div>'
-        + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' · 🛡 Sv ' + (u.sauvegarde || 3) + '+'
-        + ' · T ' + (u.endurance || 4) + ' · F ' + (u.force || 4)
-        + ' · 👟 ' + u.deplacement + ' · ⚔ ' + degats + ' dég.</div>'
-        + '<div class="fiche-arme">' + echappe(u.arme.nom) + ' · '
-        + (u.arme.type === 'melee' ? 'mêlée' : 'tir ' + u.arme.porteeMin + '-' + u.arme.porteeMax)
-        + ' · ' + u.arme.degats + ' dégâts</div>'
-        + '<div class="fiche-actions">'
-        + '<button class="btn-capacite' + (modeCapacite ? ' actif' : '') + '" data-action="capacite"'
-        + (u.capacite && (modeCapacite || dispo.ok) ? '' : ' disabled') + '>' + echappe(texteBouton) + '</button>'
-        + '<span class="fiche-etat">Déplacement : ' + (u.aJoue.deplacement ? 'utilisé' : 'disponible')
-        + ' · Action : ' + (u.aJoue.action ? 'utilisée' : 'disponible') + '</span>'
-        + '</div>';
+    fiche.innerHTML = '<div class="cartes-heros">' + cartes + '</div>' + detail;
 }
 
 /** Affiche (ou cache) la bannière centrale de tour. */

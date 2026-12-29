@@ -325,6 +325,14 @@ export function animationsDepuisEvenements(evenements, maintenant) {
             });
         } else if (e.type === 'zone') {
             animations.push({ type: 'zone', q: e.q, r: e.r, rayon: e.rayon, debut: maintenant, duree: 450 });
+        } else if (e.type === 'deplacement') {
+            const chemin = e.chemin || [];
+            if (chemin.length > 1) {
+                animations.push({
+                    type: 'deplacement', unite: e.unite, chemin,
+                    debut: maintenant, duree: 130 * (chemin.length - 1),
+                });
+            }
         }
     }
     return animations;

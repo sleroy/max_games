@@ -9,18 +9,24 @@ import * as Armurerie from './armurerie.js';
 import * as Progression from './progression.js';
 import * as IA from './ia.js';
 import * as Rendu from './rendu.js';
+import { creerRendu3D } from './rendu3d.js';
 import * as Interface from './interface.js';
 import { jouerSon } from './sound.js';
 import { cle } from './hex.js';
 
 const store = window.localStorage;
 const canvas = document.getElementById('carte');
-const ctx = canvas.getContext('2d');
 const modale = document.getElementById('modale');
 const ecranJeu = document.getElementById('ecran-jeu');
 const fiche = document.getElementById('fiche-unite');
 const btnFinTour = document.getElementById('btn-fin-tour');
 const btnMenu = document.getElementById('btn-menu');
+
+// Rendu 3D (three.js local) ; repli automatique sur le rendu canvas 2D si
+// WebGL n'est pas disponible sur l'appareil. Le contexte 2D n'est créé que
+// dans ce cas : un canvas ne peut pas porter à la fois du 2D et du WebGL.
+const rendu3d = creerRendu3D(canvas);
+const ctx = rendu3d ? null : canvas.getContext('2d');
 
 const etat = {
     ecran: 'accueil',
@@ -250,13 +256,17 @@ function afficherArmurerie() {
 function redimensionner() {
     if (!etat.partie) return;
     const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
     const largeur = Math.max(240, rect.width);
     const hauteur = Math.max(240, rect.height);
+    etat.tailleCanvas = { largeur, hauteur };
+    if (rendu3d) {
+        rendu3d.redimensionner(largeur, hauteur);
+        return;
+    }
+    const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(largeur * dpr);
     canvas.height = Math.round(hauteur * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    etat.tailleCanvas = { largeur, hauteur };
     etat.cadrage = Rendu.calculerCadrage(largeur, hauteur, etat.partie.carte);
 }
 
@@ -278,6 +288,7 @@ function demarrerMission(idMission) {
     cacherModale();
     ecranJeu.hidden = false;
     Interface.afficherBanniere('');
+    if (rendu3d) rendu3d.definirPartie(etat.partie);
     redimensionner();
     rafraichir();
     Interface.afficherBanniere('Tour 1 — à vous');
@@ -338,7 +349,11 @@ function surClicCanvas(evenement) {
     const partie = etat.partie;
     if (partie.resultat || partie.phase !== 'joueur' || etat.phaseEnnemiEnCours) return;
     const rect = canvas.getBoundingClientRect();
-    const caseClic = Rendu.hexDepuisPixel(evenement.clientX - rect.left, evenement.clientY - rect.top, etat.cadrage, partie.carte);
+    const x = evenement.clientX - rect.left;
+    const y = evenement.clientY - rect.top;
+    const caseClic = rendu3d
+        ? rendu3d.caseDepuisPixel(x, y, partie.carte)
+        : Rendu.hexDepuisPixel(x, y, etat.cadrage, partie.carte);
     if (!caseClic) return;
     const unite = Combat.uniteEn(partie, caseClic.q, caseClic.r);
     const selection = etat.selection;
@@ -518,10 +533,16 @@ function abandonnerMission() {
 
 function boucle() {
     requestAnimationFrame(boucle);
-    if (etat.ecran !== 'combat' || !etat.partie || !etat.cadrage) return;
+    if (etat.ecran !== 'combat' || !etat.partie) return;
+    if (!rendu3d && !etat.cadrage) return;
     const maintenant = performance.now();
     if (etat.animations.length) {
         etat.animations = etat.animations.filter(a => !Rendu.animationTerminee(a, maintenant));
+    }
+    etat.temps = maintenant;
+    if (rendu3d) {
+        rendu3d.dessiner(etat);
+        return;
     }
     Rendu.dessiner(ctx, {
         largeur: etat.tailleCanvas.largeur,
@@ -541,7 +562,30 @@ function boucle() {
 // --- Branchements ------------------------------------------------------------
 canvas.addEventListener('click', surClicCanvas);
 fiche.addEventListener('click', (evenement) => {
-    if (evenement.target.closest('[data-action="capacite"]')) basculerCapacite();
+    const bouton = evenement.target.closest('[data-action]');
+    if (!bouton) return;
+    const action = bouton.dataset.action;
+    if (action === 'choisir-marine') {
+        const unite = etat.partie && etat.partie.unites.find(u => u.id === bouton.dataset.id && u.pv > 0 && u.equipe === 'joueur');
+        if (unite) {
+            etat.selection = unite;
+            etat.modeCapacite = false;
+            jouerSon('clic');
+            rafraichir();
+        }
+        return;
+    }
+    if (action === 'capacite') {
+        if (bouton.dataset.id && (!etat.selection || etat.selection.id !== bouton.dataset.id)) {
+            const unite = etat.partie && etat.partie.unites.find(u => u.id === bouton.dataset.id && u.pv > 0 && u.equipe === 'joueur');
+            if (unite) {
+                etat.selection = unite;
+                etat.modeCapacite = false;
+                rafraichir();
+            }
+        }
+        basculerCapacite();
+    }
 });
 btnFinTour.addEventListener('click', finDeTour);
 btnMenu.addEventListener('click', abandonnerMission);
@@ -549,3 +593,6 @@ window.addEventListener('resize', redimensionner);
 
 requestAnimationFrame(boucle);
 afficherAccueil();
+
+// Point d'entrée de diagnostic (tests navigateur / console).
+window.__wh40k = { etat, rendu3d };
