@@ -15,6 +15,7 @@ import {
 import { NB_MISSIONS, resultatMission } from './campagne.js';
 import { capaciteUtilisable, deploiementComplet, estPlacee } from './combat.js';
 import { armesDebloquees, armuresDebloquees } from './armurerie.js';
+import { portraitUnite } from './portraits.js?v=3';
 
 /** Échappe le HTML (noms choisis par le joueur). */
 export function echappe(texte) {
@@ -408,13 +409,9 @@ export function htmlRapport(rapport, mission) {
 // ---------------------------------------------------------------------------
 // HUD du combat (DOM)
 // ---------------------------------------------------------------------------
-/** Portrait stylisé d'un marine (casque vu de face, SVG dessiné en code). */
+/** Portrait d'une unité (même source que les pions dessinés sur la carte). */
 function portraitSvg(unite) {
-    const cle = String(unite.id || unite.nom || unite.classe || 'marine');
-    let somme = 0;
-    for (let i = 0; i < cle.length; i++) somme = (somme + cle.charCodeAt(i) * (i + 1)) % 16;
-    const portrait = String(somme + 1).padStart(2, '0');
-    const src = 'assets/gemini-portrait-' + portrait + '.jpg';
+    const src = portraitUnite(unite);
     const nom = echappe(unite.nom || unite.classe || 'Héros');
     return '<img class="portrait-svg" src="' + src + '" alt="Portrait de ' + nom + '" loading="lazy">';
 }
@@ -448,6 +445,7 @@ export function majHud(etat) {
     const btnFin = document.getElementById('btn-fin-tour');
     const btnEffacer = document.getElementById('btn-effacer');
     const fiche = document.getElementById('fiche-unite');
+    const barre = document.getElementById('barre-heros');
     if (elTour) elTour.textContent = enDeploiement ? 'Déploiement' : 'Tour ' + partie.tour;
     if (elObj) {
         const ennemis = partie.unites.filter(u => u.equipe === 'ennemi' && u.pv > 0).length;
@@ -464,10 +462,11 @@ export function majHud(etat) {
             ? !deploiementComplet(partie)
             : (partie.phase !== 'joueur' || !!partie.resultat);
     }
-    if (!fiche) return;
+    if (!fiche && !barre) return;
 
     const marines = partie.unites.filter(u => u.equipe === 'joueur');
     const cartes = marines.map(u => carteHeros(u, selection, enDeploiement, enDeploiement ? estPlacee(partie, u) : true)).join('');
+    if (barre) barre.innerHTML = '<div class="cartes-heros">' + cartes + '</div>';
 
     let detail;
     if (!selection || selection.pv <= 0) {
@@ -515,7 +514,11 @@ export function majHud(etat) {
             + ' · Action : ' + (u.aJoue.action ? 'utilisée' : 'disponible') + '</span>'
             + '</div></div>';
     }
-    fiche.innerHTML = '<div class="cartes-heros">' + cartes + '</div>' + detail;
+    if (fiche) {
+        fiche.innerHTML = barre
+            ? detail
+            : '<div class="cartes-heros">' + cartes + '</div>' + detail;
+    }
 }
 
 /** Affiche (ou cache) la bannière centrale de tour. */

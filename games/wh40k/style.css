@@ -61,8 +61,10 @@ button, select, input { font: inherit; color: inherit; }
     align-items: center;
     gap: 1rem;
     padding: 0.5rem 0.9rem;
-    background: var(--panneau);
-    border-bottom: 1px solid var(--bord);
+    background: linear-gradient(180deg, #1a2634, #121b25);
+    border-bottom: 1px solid rgba(242, 169, 75, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    flex-shrink: 0;
 }
 
 .hud-tour {
@@ -106,10 +108,12 @@ button, select, input { font: inherit; color: inherit; }
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.55rem 0.9rem;
-    background: var(--panneau);
-    border-top: 1px solid var(--bord);
-    min-height: 108px;
+    padding: 0.65rem 1rem;
+    background: linear-gradient(180deg, rgba(24, 35, 47, 0.98), rgba(11, 17, 24, 0.99));
+    border-top: 1px solid rgba(230, 226, 214, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 -6px 18px rgba(0, 0, 0, 0.3);
+    min-height: 112px;
+    flex-shrink: 0;
 }
 
 .fiche-unite {
@@ -120,6 +124,89 @@ button, select, input { font: inherit; color: inherit; }
     gap: 0.4rem;
 }
 .fiche-unite .aide { color: var(--texte-doux); font-size: 0.88rem; margin: 0; }
+
+/* Bandeau d'escouade en haut du champ de bataille (façon Tacticus) */
+.barre-heros {
+    flex-shrink: 0;
+    padding: 0.45rem 0.9rem;
+    background:
+        linear-gradient(180deg, rgba(36, 50, 66, 0.96), rgba(15, 23, 32, 0.98));
+    border-bottom: 1px solid rgba(242, 169, 75, 0.22);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.28);
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(242, 169, 75, 0.45) transparent;
+}
+
+.barre-heros:empty { display: none; }
+
+.barre-heros .cartes-heros {
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+    width: max-content;
+    min-width: 100%;
+    padding: 1px;
+}
+
+.barre-heros .carte-heros {
+    position: relative;
+    min-width: 172px;
+    min-height: 68px;
+    padding: 0.35rem 0.8rem 0.35rem 0.4rem;
+    gap: 0.65rem;
+    border-radius: 10px;
+    border-color: rgba(230, 226, 214, 0.18);
+    background:
+        linear-gradient(135deg, rgba(242, 169, 75, 0.1), transparent 42%),
+        linear-gradient(160deg, #243343, #111a24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.barre-heros .carte-heros:hover {
+    border-color: rgba(242, 169, 75, 0.75);
+    transform: translateY(-1px);
+}
+
+.barre-heros .carte-heros.selectionnee {
+    border-color: var(--ambre);
+    box-shadow:
+        0 0 0 1px rgba(242, 169, 75, 0.65),
+        0 0 18px rgba(242, 169, 75, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.barre-heros .carte-heros.placee {
+    border-color: #3fe0a0;
+    box-shadow: 0 0 0 1px rgba(63, 224, 160, 0.65), 0 0 14px rgba(63, 224, 160, 0.25);
+}
+
+.barre-heros .portrait-svg {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    object-position: 50% 22%;
+    border: 1px solid rgba(242, 169, 75, 0.5);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    background: #0d151e;
+}
+
+.barre-heros .carte-heros.placee .portrait-svg {
+    border-color: rgba(63, 224, 160, 0.7);
+}
+
+.barre-heros .carte-nom {
+    font-size: 0.95rem;
+    max-width: 12rem;
+    letter-spacing: 0.04em;
+}
+
+.barre-heros .barre-pv {
+    height: 7px;
+    min-width: 100px;
+    border: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+.barre-heros .carte-pv { font-size: 0.72rem; }
 
 /* Cartes de héros (façon Tacticus) */
 .cartes-heros {
@@ -233,18 +320,31 @@ button, select, input { font: inherit; color: inherit; }
 }
 
 .btn-capacite {
-    background: rgba(95, 180, 156, 0.14);
-    border: 1px solid rgba(95, 180, 156, 0.55);
-    color: #a9e2d2;
-    border-radius: 8px;
-    padding: 0.35rem 0.7rem;
-    font-size: 0.85rem;
+    background: linear-gradient(180deg, rgba(95, 180, 156, 0.32), rgba(32, 86, 74, 0.5));
+    border: 1px solid rgba(126, 230, 204, 0.75);
+    color: #dcfff5;
+    border-radius: 10px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     cursor: pointer;
-    min-height: 36px;
+    min-height: 44px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.btn-capacite:hover:not(:disabled) { background: rgba(95, 180, 156, 0.26); }
-.btn-capacite.actif { background: rgba(95, 180, 156, 0.34); border-color: var(--cap); }
+.btn-capacite:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(114, 210, 182, 0.44), rgba(42, 108, 93, 0.62));
+    border-color: #9df2dc;
+}
+
+.btn-capacite.actif {
+    background: linear-gradient(180deg, rgba(126, 230, 204, 0.5), rgba(42, 108, 93, 0.72));
+    border-color: #a9f5e2;
+    box-shadow: 0 0 0 1px rgba(126, 230, 204, 0.45), 0 0 14px rgba(95, 180, 156, 0.3);
+}
+
 .btn-capacite:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Boutons communs */
@@ -299,7 +399,16 @@ button, select, input { font: inherit; color: inherit; }
 
 .btn-plus:disabled { opacity: 0.3; cursor: not-allowed; }
 
-.btn-fin-tour { white-space: nowrap; font-size: 1rem; padding: 0.7rem 1.3rem; }
+.btn-fin-tour {
+    white-space: nowrap;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 0.7rem 1.35rem;
+    min-height: 46px;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 10px rgba(0, 0, 0, 0.35);
+}
 
 /* Déploiement : bouton « Commencer » vert et bouton « Effacer » rouge */
 .btn-accent.btn-commencer { background: #2fd68e; border-color: #2fd68e; color: #06251a; }
@@ -852,7 +961,14 @@ input:focus-visible {
    Petits écrans
    --------------------------------------------------------------------------- */
 @media (max-width: 620px) {
+    .barre-heros { padding: 0.4rem 0.55rem; }
+    .barre-heros .cartes-heros { gap: 0.45rem; }
+    .barre-heros .carte-heros { min-width: 148px; min-height: 58px; padding: 0.25rem 0.65rem 0.25rem 0.3rem; }
+    .barre-heros .portrait-svg { width: 48px; height: 48px; }
+    .barre-heros .carte-nom { font-size: 0.86rem; max-width: 8.5rem; }
+    .barre-heros .barre-pv { min-width: 78px; height: 6px; }
     #hud-bas { flex-direction: column; align-items: stretch; gap: 0.5rem; min-height: 0; }
+    .fiche-actions .btn-capacite { flex: 1; }
     .btn-fin-tour { width: 100%; }
     .hud-actions { width: 100%; }
     .hud-actions .btn-fin-tour, .hud-actions .btn-effacer { flex: 1; width: auto; }

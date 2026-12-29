@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WH40k — Tactique</title>
     <meta name="description" content="WH40k : jeu de tactique au tour par tour sur grille hexagonale — campagne, escouade de Space Marines, XP et niveaux.">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <div id="app">
@@ -16,6 +16,7 @@
                 <div id="hud-objectif" class="hud-objectif">Objectif</div>
                 <button id="btn-menu" class="btn-fantome" type="button">Menu</button>
             </header>
+            <div id="barre-heros" class="barre-heros" aria-label="Escouade"></div>
             <main id="zone-carte">
                 <canvas id="carte" aria-label="Carte de combat hexagonale"></canvas>
                 <div id="banniere" class="banniere" hidden></div>
@@ -39,6 +40,6 @@
         }
     }
     </script>
-    <script type="module" src="script.js?v=2"></script>
+    <script type="module" src="script.js?v=3"></script>
 </body>
 </html>
