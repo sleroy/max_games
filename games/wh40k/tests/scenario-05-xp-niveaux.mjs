@@ -35,8 +35,8 @@ export default function scenario(t) {
     let stats = P.statsMarine(m);
     t.egal(1, m.niveau, 'niveau 1 au départ');
     t.egal(0, m.points, 'aucun point au départ');
-    t.egal(2, stats.pvMax, 'Blessures max de base : 2');
-    t.egal(1, stats.armure, 'armure énergétique : 1');
+    t.egal(200, stats.pvMax, '2 blessures × 100 PV');
+    t.egal(10, stats.armure, 'armure énergétique : 10/100');
     t.egal(4, stats.deplacement, 'déplacement de base : 4');
     t.egal(0, stats.bonusDistance, 'aucun bonus de tir');
     t.egal(0, stats.bonusMelee, 'aucun bonus de mêlée');
@@ -64,9 +64,9 @@ export default function scenario(t) {
     m = marineTest();
     P.ajouterXP(m, 100); // niveau 2, 2 points
     t.vrai(P.repartirPoint(m, 'endurance'), '1 point en Endurance');
-    t.egal(1, m.caracs.endurance, 'Endurance = 1');
+    t.egal(10, m.caracs.endurance, 'Endurance = 10/100');
     t.egal(1, m.points, 'il reste 1 point');
-    t.egal(3, P.statsMarine(m).pvMax, 'Endurance 1 : +1 blessure');
+    t.egal(300, P.statsMarine(m).pvMax, 'Endurance 10 : +1 blessure');
     t.vrai(P.repartirPoint(m, 'tir'), '1 point en Tir');
     t.egal(1, P.statsMarine(m).bonusDistance, 'Tir 1 : +1 dégât à distance');
     t.faux(P.repartirPoint(m, 'force'), 'plus de point : refusé');
@@ -90,12 +90,12 @@ export default function scenario(t) {
     // --- Plafonds -----------------------------------------------------------
     m = marineTest();
     m.points = 50;
-    for (let i = 0; i < 5; i++) t.vrai(P.repartirPoint(m, 'endurance'), 'Endurance ' + (i + 1));
-    t.egal(5, m.caracs.endurance, 'Endurance plafonnée à 5');
-    t.faux(P.repartirPoint(m, 'endurance'), '6e point en Endurance refusé');
-    for (let i = 0; i < 4; i++) P.repartirPoint(m, 'agilite');
-    t.egal(4, m.caracs.agilite, 'Agilité plafonnée à 4');
-    t.faux(P.repartirPoint(m, 'agilite'), '5e point en Agilité refusé');
+    for (let i = 0; i < 10; i++) t.vrai(P.repartirPoint(m, 'endurance'), 'Endurance +10');
+    t.egal(100, m.caracs.endurance, 'Endurance plafonnée à 100');
+    t.faux(P.repartirPoint(m, 'endurance'), 'Endurance au-dessus de 100 refusée');
+    for (let i = 0; i < 10; i++) P.repartirPoint(m, 'agilite');
+    t.egal(100, m.caracs.agilite, 'Agilité plafonnée à 100');
+    t.faux(P.repartirPoint(m, 'agilite'), 'Agilité au-dessus de 100 refusée');
     t.faux(P.repartirPoint(m, 'inconnue'), 'caractéristique inconnue refusée');
 
     // --- Compétence (niveau 3) ----------------------------------------------
@@ -109,7 +109,7 @@ export default function scenario(t) {
     t.egal('tirPrecis', m.competence, 'compétence enregistrée');
     stats = P.statsMarine(m);
     t.egal(1, stats.porteeBonus, 'Tir précis : +1 portée');
-    t.egal(1, stats.perceBonus, 'Tir précis : ignore 1 armure');
+    t.egal(10, stats.perceBonus, 'Tir précis : ignore 10/100 armure');
     t.faux(P.choisirCompetence(m, 'mobilite'), 'une seule compétence au niveau 3');
     const melee = marineTest({ arme: 'epeeTronconneuse' });
     P.ajouterXP(melee, 250);
@@ -120,8 +120,8 @@ export default function scenario(t) {
     const robuste = marineTest();
     P.ajouterXP(robuste, 250);
     P.choisirCompetence(robuste, 'robustesse');
-    t.egal(3, P.statsMarine(robuste).pvMax, 'Robustesse : +1 blessure');
-    t.egal(2, P.statsMarine(robuste).armure, 'Robustesse : +1 armure');
+    t.egal(300, P.statsMarine(robuste).pvMax, 'Robustesse : +1 blessure');
+    t.egal(20, P.statsMarine(robuste).armure, 'Robustesse : +10/100 armure');
 
     const cogneur = marineTest({ arme: 'epeeTronconneuse' });
     P.ajouterXP(cogneur, 250);
@@ -159,7 +159,7 @@ export default function scenario(t) {
     t.vrai(P.choisirMaitrise(m), 'Maître de guerre choisi');
     t.vrai(m.maitrise, 'maîtrise enregistrée');
     const apresMaitrise = P.statsMarine(m);
-    t.egal(avantMaitrise.armure + 1, apresMaitrise.armure, 'Maîtrise : +1 armure');
+    t.egal(avantMaitrise.armure + 10, apresMaitrise.armure, 'Maîtrise : +10/100 armure');
     t.egal(avantMaitrise.deplacement + 1, apresMaitrise.deplacement, 'Maîtrise : +1 déplacement');
     t.egal(1, apresMaitrise.rechargeBonus, 'Maîtrise : −1 tour de recharge');
     t.egal(1, P.rechargeEffective(m, 'tirConcentre'), 'Tir concentré (recharge 2) → 1 avec la maîtrise');
@@ -170,8 +170,8 @@ export default function scenario(t) {
     m = marineTest();
     m.armure = 'terminator';
     stats = P.statsMarine(m);
-    t.egal(4, stats.pvMax, 'Terminator : +2 blessures');
-    t.egal(3, stats.armure, 'Terminator : armure 3');
+    t.egal(400, stats.pvMax, 'Terminator : 4 blessures × 100 PV');
+    t.egal(30, stats.armure, 'Terminator : armure 30/100');
     t.egal(3, stats.deplacement, 'Terminator : −1 déplacement');
 
     // --- Arme lourde (marteau) ------------------------------------------------

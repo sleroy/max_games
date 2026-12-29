@@ -141,7 +141,8 @@ function resumeStats(marine) {
     const s = statsMarine(marine);
     const arme = ARMES[marine.arme] || ARMES.bolter;
     const degats = arme.degats + (arme.type === 'melee' ? s.bonusMelee : s.bonusDistance);
-    return '❤ ' + s.pvMax + ' blessures · 🛡 Sv ' + s.sauvegarde + '+ · 👟 ' + s.deplacement
+    return '❤ ' + s.pvMax + ' PV (' + s.blessures + ' blessures × ' + s.pvParBlessure
+        + ') · 🛡 Sv ' + s.sauvegarde + '+ · 👟 ' + s.deplacement
         + ' · T ' + s.endurance + ' · F ' + s.force
         + ' · ⚔ ' + degats + ' dég. (' + echappe(arme.nom) + ')';
 }
@@ -416,7 +417,8 @@ export function majHud(etat) {
         detail = '<div class="fiche-detail">'
             + '<div class="fiche-nom">' + echappe(u.nom)
             + '<span class="fiche-grade">' + echappe(u.marine ? gradeDe(u.marine.niveau) : '') + '</span></div>'
-            + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' · 🛡 Sv ' + (u.sauvegarde || 3) + '+'
+            + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' PV (' + (u.blessures || 1)
+            + ' blessures × ' + (u.pvParBlessure || 100) + ') · 🛡 Sv ' + (u.sauvegarde || 30) + '+'
             + ' · T ' + (u.endurance || 4) + ' · F ' + (u.force || 4)
             + ' · 👟 ' + u.deplacement + ' · ⚔ ' + degats + ' dég.</div>'
             + '<div class="fiche-arme">' + echappe(u.arme.nom) + ' · '

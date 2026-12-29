@@ -3,7 +3,10 @@
 // (XP, étoiles, butin, renforts), déblocage des missions et sauvegarde
 // dans localStorage. Aucun accès au DOM : testable seul avec Node.
 // ---------------------------------------------------------------------------
-import { CLASSES, CHOIX_DEPART, ARMES, MISSIONS } from './donnees.js';
+import {
+    CLASSES, CHOIX_DEPART, ARMES, MISSIONS,
+    PV_PAR_BLESSURE_MIN, PV_PAR_BLESSURE_MAX,
+} from './donnees.js';
 import { ajouterXP, NIVEAU_MAX, POINTS_PAR_NIVEAU } from './progression.js';
 import { ajouterButin } from './armurerie.js';
 
@@ -43,6 +46,8 @@ export function creerMarine(options) {
         armure: 'energetique',
         capacite,
         capacitesDebloquees: capacites,
+        pvParBlessure: o.pvParBlessure
+            || (PV_PAR_BLESSURE_MIN + Math.floor(Math.random() * (PV_PAR_BLESSURE_MAX - PV_PAR_BLESSURE_MIN + 1))),
     };
 }
 
@@ -125,7 +130,7 @@ export function etoilesMission(sauvegarde, id) {
  *  - défaite : rien (on peut retenter la mission).
  * Retourne un rapport lisible par l'interface (et les tests).
  */
-export function appliquerRapport(sauvegarde, mission, resultat) {
+export function appliquerRapport(sauvegarde, mission, resultat, idsParticipants) {
     const rapport = {
         victoire: false,
         etoiles: 0,
@@ -148,7 +153,12 @@ export function appliquerRapport(sauvegarde, mission, resultat) {
     const multiplicateur = 1 + (sansPerte ? 0.2 : 0) + (rapide ? 0.1 : 0);
     rapport.xpGagnee = Math.round(mission.xp * multiplicateur);
 
-    for (const marine of sauvegarde.escouade) {
+    // Seuls les héros qui ont participé à la mission gagnent de l'XP.
+    const disponibles = [...sauvegarde.escouade, ...sauvegarde.roster];
+    const participants = Array.isArray(idsParticipants) && idsParticipants.length
+        ? disponibles.filter(m => idsParticipants.includes(m.id))
+        : sauvegarde.escouade;
+    for (const marine of participants) {
         const gain = ajouterXP(marine, rapport.xpGagnee);
         rapport.xpParMarine.push({
             id: marine.id,
@@ -161,10 +171,10 @@ export function appliquerRapport(sauvegarde, mission, resultat) {
 
     rapport.butin = ajouterButin(sauvegarde, mission.butin);
 
-    // Renfort : un seul exemplaire par mission, au niveau du marine le plus bas.
+    // Renfort : un seul exemplaire par mission, au niveau du héros le plus bas.
     const renfort = mission.renfort;
     if (renfort && !sauvegarde.roster.some(m => m.id === renfort.id)) {
-        const niveauMin = Math.max(1, Math.min(...sauvegarde.escouade.map(m => m.niveau), NIVEAU_MAX));
+        const niveauMin = Math.max(1, Math.min(...disponibles.map(m => m.niveau), NIVEAU_MAX));
         const nouveau = creerMarine({
             id: renfort.id,
             nom: renfort.nom,
@@ -205,6 +215,33 @@ export function echangerMarine(sauvegarde, indexActif, idRoster) {
     sauvegarde.escouade[indexActif] = sauvegarde.roster[i];
     sauvegarde.roster[i] = sortant;
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// Choix des héros qui participent à une mission
+// ---------------------------------------------------------------------------
+
+/** Tous les héros possédés : escouade active + réserve. */
+export function herosDisponibles(sauvegarde) {
+    return [...sauvegarde.escouade, ...sauvegarde.roster];
+}
+
+/** Nombre de héros qui peuvent participer à une mission (3 par défaut). */
+export function participantsMission(mission) {
+    return (mission && mission.participants) || 3;
+}
+
+/** Sélection par défaut : les `participants` premiers héros disponibles. */
+export function selectionParDefaut(sauvegarde, participants) {
+    return herosDisponibles(sauvegarde).slice(0, participants).map(m => m.id);
+}
+
+/** La sélection est-elle valide pour cette mission ? */
+export function validerSelection(sauvegarde, ids, participants) {
+    if (!Array.isArray(ids) || ids.length !== participants) return false;
+    if (new Set(ids).size !== ids.length) return false;
+    const dispo = new Set(herosDisponibles(sauvegarde).map(m => m.id));
+    return ids.every(id => dispo.has(id));
 }
 
 // ---------------------------------------------------------------------------

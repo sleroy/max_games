@@ -58,24 +58,30 @@ export function statsMarine(marine) {
     const tirPrecis = marine.competence === 'tirPrecis' && arme.type === 'distance';
     const maitrise = marine.maitrise === true;
 
-    const pvMax = base.pv + endurance + armure.pv + (robuste ? 1 : 0);
-    let deplacement = base.deplacement + agilite + armure.deplacement
+    const blessures = base.pv + Math.floor(endurance / 10) + armure.pv + (robuste ? 1 : 0);
+    if (!marine.pvParBlessure) {
+        marine.pvParBlessure = 100 + Math.floor(Math.random() * 51);
+    }
+    const pvMax = blessures * marine.pvParBlessure;
+    let deplacement = base.deplacement + Math.floor(agilite / 10) + armure.deplacement
         + (mobilite ? 1 : 0) + (maitrise ? 1 : 0) - (arme.malusDeplacement || 0);
     deplacement = Math.max(1, deplacement);
 
     return {
+        blessures,
+        pvParBlessure: marine.pvParBlessure,
         pvMax,
-        armure: armure.armure + (robuste ? 1 : 0) + (maitrise ? 1 : 0),
-        sauvegarde: armure.sauvegarde || base.sauvegarde || 3,
+        armure: armure.armure + (robuste ? 10 : 0) + (maitrise ? 10 : 0),
+        sauvegarde: armure.sauvegarde || base.sauvegarde || 30,
         endurance: base.endurance + endurance,
         force: base.force + force,
         ballisticSkill: 3,
         deplacement,
-        bonusMelee: force + (coupPuissant ? 2 : 0),
-        bonusDistance: tir,
+        bonusMelee: Math.floor(force / 10) + (coupPuissant ? 2 : 0),
+        bonusDistance: Math.floor(tir / 10),
         porteeBonus: tirPrecis ? 1 : 0,
-        perceBonus: tirPrecis ? 1 : 0,
-        puissanceCapacite: volonte,
+        perceBonus: tirPrecis ? 10 : 0,
+        puissanceCapacite: Math.floor(volonte / 10),
         rechargeBonus: maitrise ? 1 : 0,
     };
 }
@@ -100,7 +106,7 @@ export function repartirPoint(marine, carac) {
     const def = CARACTERISTIQUES[carac];
     if (!def || marine.points <= 0) return false;
     if ((marine.caracs[carac] || 0) >= def.plafond) return false;
-    marine.caracs[carac] = (marine.caracs[carac] || 0) + 1;
+    marine.caracs[carac] = (marine.caracs[carac] || 0) + 10;
     marine.points -= 1;
     return true;
 }

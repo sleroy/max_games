@@ -3,7 +3,10 @@
 // capacités, effets, objectifs et fin de partie.
 // Aucun accès au DOM : testable seul avec Node.
 // ---------------------------------------------------------------------------
-import { ARMES, CAPACITES, ENNEMIS } from './donnees.js';
+import {
+    ARMES, CAPACITES, ENNEMIS,
+    PV_PAR_BLESSURE_MIN, PV_PAR_BLESSURE_MAX,
+} from './donnees.js';
 import { statsMarine } from './progression.js';
 import {
     cle, distance, voisins, dansCarte, porteeDeplacement, cheminVers,
@@ -39,6 +42,8 @@ export function creerUniteJoueur(marine, stats, position, index) {
         r: position.r,
         pv: stats.pvMax,
         pvMax: stats.pvMax,
+        blessures: stats.blessures,
+        pvParBlessure: stats.pvParBlessure,
         armure: stats.armure,
         sauvegarde: stats.sauvegarde,
         endurance: stats.endurance,
@@ -68,6 +73,10 @@ export function creerUniteJoueur(marine, stats, position, index) {
 /** Crée l'unité de combat d'un ennemi (type = clé de ENNEMIS). */
 export function creerUniteEnnemi(type, position, index) {
     const def = ENNEMIS[type];
+    const pvParBlessure = PV_PAR_BLESSURE_MIN
+        + Math.floor(Math.random() * (PV_PAR_BLESSURE_MAX - PV_PAR_BLESSURE_MIN + 1));
+    const blessures = def.pv;
+    const pvMax = blessures * pvParBlessure;
     return {
         id: 'ennemi_' + type + '_' + index,
         equipe: 'ennemi',
@@ -76,8 +85,10 @@ export function creerUniteEnnemi(type, position, index) {
         estMarine: false,
         q: position.q,
         r: position.r,
-        pv: def.pv,
-        pvMax: def.pv,
+        pv: pvMax,
+        pvMax,
+        blessures,
+        pvParBlessure,
         armure: def.armure,
         sauvegarde: def.sauvegarde,
         endurance: def.endurance,
@@ -99,10 +110,11 @@ export function creerUniteEnnemi(type, position, index) {
 }
 
 /**
- * Crée une partie à partir d'une mission (donnees.js) et de l'escouade active
- * (tableau de feuilles de personnage « marine »).
+ * Crée une partie à partir d'une mission (donnees.js) et des marines qui y
+ * participent. `positions` (optionnel) donne la case axiale { q, r } de chaque
+ * marine ; sinon on utilise les cases de déploiement de la mission.
  */
-export function creerPartie(mission, marines) {
+export function creerPartie(mission, marines, positions) {
     const carte = { largeur: mission.carte.largeur, hauteur: mission.carte.hauteur };
     const obstacles = new Set();
     for (const [col, ligne] of mission.obstacles || []) {
@@ -111,8 +123,16 @@ export function creerPartie(mission, marines) {
     }
     const unites = [];
     marines.forEach((marine, i) => {
-        const [col, ligne] = mission.deploiement[i];
-        const pos = offsetVersAxial(col, ligne);
+        let pos;
+        if (positions && positions[i]) {
+            const p = positions[i];
+            pos = (p.q != null && p.r != null) ? { q: p.q, r: p.r } : offsetVersAxial(p[0], p[1]);
+        } else if (mission.deploiement && mission.deploiement[i]) {
+            const [col, ligne] = mission.deploiement[i];
+            pos = offsetVersAxial(col, ligne);
+        } else {
+            pos = { q: -100 - i, r: -100 - i }; // en réserve (hors carte)
+        }
         unites.push(creerUniteJoueur(marine, statsMarine(marine), pos, i));
     });
     let compteur = 0;
@@ -141,6 +161,68 @@ export function creerPartie(mission, marines) {
     };
     partie.evenements.push({ type: 'tour', tour: 1, phase: 'joueur' });
     return partie;
+}
+
+// ---------------------------------------------------------------------------
+// Déploiement : les héros choisissent leur case dans la zone autorisée
+// ---------------------------------------------------------------------------
+
+/** Crée une partie en phase de déploiement (héros en réserve, hors carte). */
+export function creerPartieDeploiement(mission, marines) {
+    const positions = marines.map((m, i) => ({ q: -100 - i, r: -100 - i }));
+    const partie = creerPartie(mission, marines, positions);
+    partie.phase = 'deploiement';
+    partie.tour = 1;
+    partie.evenements = [];
+    return partie;
+}
+
+/** Cases (axiales) de la zone de déploiement de la mission. */
+export function casesDeploiement(partie) {
+    const cases = [];
+    for (const [col, ligne] of partie.mission.deploiement || []) {
+        const a = offsetVersAxial(col, ligne);
+        if (!dansCarte(partie.carte, a.q, a.r)) continue;
+        if (partie.obstacles.has(cle(a.q, a.r))) continue;
+        cases.push(a);
+    }
+    return cases;
+}
+
+/** L'unité est-elle sur le plateau (et pas en réserve) ? */
+export function estPlacee(partie, unite) {
+    return !!unite && dansCarte(partie.carte, unite.q, unite.r);
+}
+
+/** Place un héros sur une case de la zone de déploiement. */
+export function placerAuDeploiement(partie, unite, q, r) {
+    if (!partie || partie.phase !== 'deploiement') return { ok: false, raison: 'pas en déploiement' };
+    if (!unite || unite.equipe !== 'joueur' || unite.pv <= 0) return { ok: false, raison: 'unité invalide' };
+    if (!dansCarte(partie.carte, q, r)) return { ok: false, raison: 'hors carte' };
+    if (partie.obstacles.has(cle(q, r))) return { ok: false, raison: 'obstacle' };
+    const autorisee = casesDeploiement(partie).some(c => c.q === q && c.r === r);
+    if (!autorisee) return { ok: false, raison: 'hors zone de déploiement' };
+    const occupee = uniteEn(partie, q, r);
+    if (occupee && occupee !== unite) return { ok: false, raison: 'case occupée' };
+    unite.q = q;
+    unite.r = r;
+    return { ok: true };
+}
+
+/** Tous les héros de l'équipe sont-ils placés sur le plateau ? */
+export function deploiementComplet(partie) {
+    const joueurs = unitesDe(partie, 'joueur');
+    return joueurs.length > 0 && joueurs.every(u => estPlacee(partie, u));
+}
+
+/** Termine le déploiement et lance le tour 1 du combat. */
+export function commencerCombat(partie) {
+    if (!partie || partie.phase !== 'deploiement') return { ok: false, raison: 'pas en déploiement' };
+    if (!deploiementComplet(partie)) return { ok: false, raison: 'déploiement incomplet' };
+    partie.phase = 'joueur';
+    partie.tour = 1;
+    partie.evenements.push({ type: 'tour', tour: 1, phase: 'joueur' });
+    return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -188,6 +270,7 @@ export function ennemisAPortee(partie, unite, depuis) {
 /** Déplace une unité (une seule fois par tour). */
 export function deplacerUnite(partie, unite, q, r) {
     if (partie.resultat) return { ok: false, raison: 'partie terminée' };
+    if (partie.phase !== 'joueur') return { ok: false, raison: 'hors combat' };
     if (unite.pv <= 0) return { ok: false, raison: 'unité morte' };
     if (unite.aJoue.deplacement) return { ok: false, raison: 'déplacement déjà utilisé' };
     if (unite.q === q && unite.r === r) return { ok: false, raison: 'déjà sur place' };
@@ -238,7 +321,8 @@ export function degatsAttaque(partie, attaquant, cible, options) {
     for (const e of cible.effets) {
         if (e.reduction) degats = Math.max(1, Math.ceil(degats * (1 - e.reduction)));
     }
-    return degats;
+    const pvParBlessure = cible.pvParBlessure || 100;
+    return degats * pvParBlessure;
 }
 
 /** Applique des dégâts à une cible (PV jamais négatifs) et trace un événement. */
@@ -258,6 +342,7 @@ export function appliquerDegats(partie, cible, degats) {
 export function attaquer(partie, attaquant, cible, options) {
     const o = options || {};
     if (partie.resultat) return { ok: false, raison: 'partie terminée' };
+    if (partie.phase !== 'joueur') return { ok: false, raison: 'hors combat' };
     if (attaquant.pv <= 0) return { ok: false, raison: 'unité morte' };
     if (!cible || cible.pv <= 0) return { ok: false, raison: 'cible invalide' };
     if (attaquant.equipe === cible.equipe) return { ok: false, raison: 'allié' };
@@ -302,6 +387,7 @@ function ajouterEffet(unite, effet, partie) {
 export function capaciteUtilisable(partie, unite) {
     if (!unite.capacite) return { ok: false, raison: 'aucune capacité' };
     if (partie.resultat) return { ok: false, raison: 'partie terminée' };
+    if (partie.phase !== 'joueur') return { ok: false, raison: 'hors combat' };
     if (unite.pv <= 0) return { ok: false, raison: 'unité morte' };
     if (unite.aJoue.action) return { ok: false, raison: 'action déjà utilisée' };
     if (unite.capacite.rechargeRestante > 0) return { ok: false, raison: 'en recharge' };
@@ -395,7 +481,7 @@ export function utiliserCapacite(partie, lanceur, cible) {
     if (effet.type === 'soin') {
         if (!cible || cible.pv <= 0 || cible.equipe !== lanceur.equipe) return { ok: false, raison: 'cible invalide' };
         if (distance(lanceur, cible) > cap.portee) return { ok: false, raison: 'hors de portée' };
-        const soin = Math.min(cible.pvMax - cible.pv, effet.valeur + puissance);
+        const soin = Math.min(cible.pvMax - cible.pv, effet.valeur + puissance * 10);
         cible.pv += soin;
         partie.evenements.push({ type: 'soin', cible, valeur: soin, q: cible.q, r: cible.r });
         finCapacite(lanceur);
@@ -446,6 +532,7 @@ export function utiliserCapacite(partie, lanceur, cible) {
             for (const e of t.effets) {
                 if (e.reduction) degats = Math.max(1, Math.ceil(degats * (1 - e.reduction)));
             }
+            degats *= t.pvParBlessure || 100;
             appliquerDegats(partie, t, degats);
         }
         finCapacite(lanceur);
@@ -550,6 +637,7 @@ export function finDeTourEnnemi(partie) {
 /** Vérifie les conditions de victoire / défaite. Retourne le résultat ou null. */
 export function verifierFin(partie) {
     if (partie.resultat) return partie.resultat;
+    if (partie.phase === 'deploiement') return null;
     const joueurs = unitesDe(partie, 'joueur').length;
     const ennemis = unitesDe(partie, 'ennemi').length;
     if (joueurs === 0) return finDePartie(partie, false, 'escouade éliminée');
@@ -570,6 +658,11 @@ function finDePartie(partie, victoire, raison) {
 
 /** Texte de l'objectif affiché dans le HUD. */
 export function texteObjectif(partie) {
+    if (partie.phase === 'deploiement') {
+        const joueurs = unitesDe(partie, 'joueur');
+        const places = joueurs.filter(u => estPlacee(partie, u)).length;
+        return 'Déploiement : ' + places + '/' + joueurs.length + ' héros placés';
+    }
     if (partie.objectif.type === 'survivre') {
         const tour = Math.min(partie.tour, partie.objectif.tours);
         return 'Tenir ' + partie.objectif.tours + ' tours (tour ' + tour + '/' + partie.objectif.tours + ')';

@@ -33,9 +33,13 @@ console.log('Tests WH40k (games/wh40k)');
 for (const [titre, scenario] of SCENARIOS) {
     console.log('\n' + titre);
     harnais.groupe(titre);
+    const randomOriginal = Math.random;
     try {
+        Math.random = () => 0;
         await scenario(harnais);
+        Math.random = randomOriginal;
     } catch (e) {
+        Math.random = randomOriginal;
         harnais.egal('pas d\'exception', e.message, 'exception dans le scénario');
         console.error(e);
     }
