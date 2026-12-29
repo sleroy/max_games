@@ -1,0 +1,509 @@
+/* ---------------------------------------------------------------------------
+   WH40k — feuille de style
+   Palette : encre nuit, acier froid, os, ambre (joueur), cramoisi (ennemi),
+   vert-de-gris (capacités). Un seul accent fort : le bouton ambre.
+   --------------------------------------------------------------------------- */
+:root {
+    --fond: #0b1016;
+    --panneau: #131b25;
+    --panneau-clair: #1b2733;
+    --bord: rgba(230, 226, 214, 0.12);
+    --texte: #e6e2d6;
+    --texte-doux: rgba(230, 226, 214, 0.68);
+    --ambre: #f2a94b;
+    --cramoisi: #c4443a;
+    --cap: #5fb49c;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+[hidden] { display: none !important; }
+
+h1, h2, h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    margin: 0 0 0.6rem;
+}
+
+h2 { font-size: clamp(1.25rem, 2.4vw, 1.6rem); }
+h3 { font-size: 1rem; margin-top: 1.4rem; color: var(--texte-doux); }
+
+p { margin: 0.4rem 0; }
+
+button, select, input { font: inherit; color: inherit; }
+
+/* ---------------------------------------------------------------------------
+   Écran de combat
+   --------------------------------------------------------------------------- */
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.ecran-jeu {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+#hud-haut {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 0.9rem;
+    background: var(--panneau);
+    border-bottom: 1px solid var(--bord);
+}
+
+.hud-tour {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.hud-objectif { flex: 1; color: var(--texte-doux); font-size: 0.95rem; }
+
+#zone-carte { position: relative; flex: 1; min-height: 0; }
+
+#carte {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+    cursor: pointer;
+}
+
+.banniere {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0.7rem 1.8rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.3rem, 4vw, 2.2rem);
+    letter-spacing: 0.08em;
+    color: var(--texte);
+    background: rgba(11, 16, 22, 0.86);
+    border: 1px solid var(--bord);
+    border-radius: 10px;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+#hud-bas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--panneau);
+    border-top: 1px solid var(--bord);
+    min-height: 84px;
+}
+
+.fiche-unite { flex: 1; min-width: 0; }
+.fiche-unite .aide { color: var(--texte-doux); font-size: 0.9rem; margin: 0; }
+
+.fiche-nom {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+}
+
+.fiche-grade {
+    margin-left: 0.6rem;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--ambre);
+    border: 1px solid rgba(242, 169, 75, 0.4);
+    border-radius: 999px;
+    padding: 0.05rem 0.5rem;
+    vertical-align: middle;
+}
+
+.fiche-stats,
+.fiche-arme,
+.fiche-etat {
+    font-size: 0.85rem;
+    color: var(--texte-doux);
+    font-variant-numeric: tabular-nums;
+}
+
+.fiche-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.35rem;
+}
+
+.btn-capacite {
+    background: rgba(95, 180, 156, 0.14);
+    border: 1px solid rgba(95, 180, 156, 0.55);
+    color: #a9e2d2;
+    border-radius: 8px;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    min-height: 36px;
+}
+
+.btn-capacite:hover:not(:disabled) { background: rgba(95, 180, 156, 0.26); }
+.btn-capacite.actif { background: rgba(95, 180, 156, 0.34); border-color: var(--cap); }
+.btn-capacite:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Boutons communs */
+.btn-accent,
+.btn-fantome,
+.btn-choix,
+.btn-plus {
+    border-radius: 8px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    min-height: 40px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-accent {
+    background: var(--ambre);
+    border: 1px solid var(--ambre);
+    color: #1a1206;
+    font-weight: 600;
+}
+
+.btn-accent:hover:not(:disabled) { background: #ffc272; }
+.btn-accent:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-fantome {
+    background: transparent;
+    border: 1px solid var(--bord);
+    color: var(--texte);
+}
+
+.btn-fantome:hover { border-color: rgba(230, 226, 214, 0.5); }
+
+.btn-choix {
+    background: var(--panneau-clair);
+    border: 1px solid var(--bord);
+    color: var(--texte);
+    font-size: 0.85rem;
+}
+
+.btn-choix:hover { border-color: var(--ambre); color: var(--ambre); }
+
+.btn-plus {
+    width: 34px;
+    min-height: 34px;
+    padding: 0;
+    background: rgba(242, 169, 75, 0.16);
+    border: 1px solid rgba(242, 169, 75, 0.5);
+    color: var(--ambre);
+    font-weight: 700;
+}
+
+.btn-plus:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.btn-fin-tour { white-space: nowrap; font-size: 1rem; padding: 0.7rem 1.3rem; }
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--ambre);
+    outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Modale (accueil, création, campagne, armurerie, rapport)
+   --------------------------------------------------------------------------- */
+.modale {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    padding: 1.5rem 1rem 3rem;
+    background: radial-gradient(circle at 50% 0%, #16202c 0%, var(--fond) 70%);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.carte-accueil,
+.carte-creation,
+.carte-campagne,
+.carte-armurerie,
+.carte-rapport {
+    width: min(940px, 100%);
+    background: var(--panneau);
+    border: 1px solid var(--bord);
+    border-radius: 14px;
+    padding: 1.6rem 1.8rem;
+}
+
+.titre-plaque {
+    font-size: clamp(2.2rem, 7vw, 3.6rem);
+    letter-spacing: 0.22em;
+    margin: 0 0 0.2rem;
+}
+
+.sous-titre { color: var(--texte-doux); margin: 0 0 0.2rem; }
+.sous-titre2 { color: var(--texte-doux); font-size: 0.9rem; margin: 0; }
+.note { font-size: 0.82rem; color: var(--texte-doux); }
+
+.etiquette {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--texte-doux);
+    border: 1px solid var(--bord);
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    vertical-align: middle;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+/* --- Accueil : emplacements de sauvegarde --- */
+.slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.9rem;
+    margin: 1.4rem 0 1.2rem;
+}
+
+.slot {
+    background: var(--panneau-clair);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.slot.vide { border-style: dashed; justify-content: space-between; }
+
+.slot-titre {
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: 0.04em;
+    font-size: 1rem;
+}
+
+.slot-joueur { color: var(--ambre); }
+.slot-detail, .slot-escouade { font-size: 0.84rem; color: var(--texte-doux); margin: 0; }
+.slot-escouade { flex: 1; }
+.slot-libre { color: var(--texte-doux); margin: 0.4rem 0 0.6rem; }
+.slot-boutons { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+/* --- Création d'escouade --- */
+.champ-joueur { display: inline-flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--texte-doux); margin: 0.4rem 0 1rem; }
+
+.champ-joueur input,
+.bloc-marine input,
+.bloc-marine select,
+.fiche-marine select {
+    background: var(--fond);
+    border: 1px solid var(--bord);
+    border-radius: 8px;
+    padding: 0.45rem 0.6rem;
+    color: var(--texte);
+    min-height: 40px;
+    max-width: 100%;
+}
+
+.blocs-marines {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.9rem;
+}
+
+.bloc-marine {
+    background: var(--panneau-clair);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.bloc-marine-titre {
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: 0.06em;
+    color: var(--ambre);
+}
+
+.bloc-marine label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: var(--texte-doux); }
+.bloc-marine-aide { font-size: 0.78rem; color: var(--texte-doux); min-height: 2.2em; margin: 0; }
+
+/* --- Campagne --- */
+.campagne-entete {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+}
+
+.campagne-entete .actions { margin-top: 0; }
+
+.missions { display: flex; flex-direction: column; gap: 0.55rem; }
+
+.mission {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    background: var(--panneau-clair);
+    border: 1px solid var(--bord);
+    border-radius: 10px;
+    padding: 0.65rem 0.9rem;
+}
+
+.mission.verrouillee { opacity: 0.45; }
+.mission.disponible { border-color: rgba(242, 169, 75, 0.45); }
+.mission.terminee { border-color: rgba(95, 180, 156, 0.35); }
+
+.mission-num {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    width: 1.6rem;
+    text-align: center;
+    color: var(--texte-doux);
+}
+
+.mission-info { flex: 1; min-width: 0; }
+.mission-nom { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.04em; }
+.mission-detail { font-size: 0.8rem; color: var(--texte-doux); }
+.mission-etat { font-size: 1rem; color: var(--ambre); white-space: nowrap; letter-spacing: 0.1em; }
+
+.escouade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.8rem;
+}
+
+.marine-carte {
+    background: var(--panneau-clair);
+    border: 1px solid var(--bord);
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+}
+
+.marine-nom { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.04em; }
+.marine-grade { font-size: 0.78rem; color: var(--texte-doux); }
+.marine-stats { font-size: 0.82rem; margin: 0.2rem 0 0.45rem; font-variant-numeric: tabular-nums; }
+
+.barre-xp {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(230, 226, 214, 0.12);
+    overflow: hidden;
+}
+
+.barre-xp span {
+    display: block;
+    height: 100%;
+    background: var(--ambre);
+    border-radius: 999px;
+}
+
+.reserve { margin-top: 1rem; }
+.reserve-boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.35rem 0 0.9rem; }
+.reserve-boutons .btn-fantome { font-size: 0.78rem; padding: 0.3rem 0.6rem; min-height: 34px; }
+
+/* --- Armurerie --- */
+.onglets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.9rem 0; }
+
+.onglet {
+    background: transparent;
+    border: 1px solid var(--bord);
+    border-radius: 999px;
+    color: var(--texte);
+    padding: 0.35rem 0.8rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+    min-height: 36px;
+}
+
+.onglet .niveau { color: var(--texte-doux); font-size: 0.75rem; }
+.onglet.actif { border-color: var(--ambre); color: var(--ambre); }
+
+.fiche-marine {
+    background: var(--panneau-clair);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+}
+
+.fiche-marine h3 { margin: 1.1rem 0 0.4rem; }
+.fiche-marine label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--texte-doux); margin-bottom: 0.6rem; }
+
+.fiche-entete { margin-bottom: 0.4rem; }
+.fiche-entete .barre-xp { max-width: 320px; margin-top: 0.35rem; }
+
+.points { font-size: 0.92rem; }
+.points strong { color: var(--ambre); font-size: 1.1rem; }
+
+.caracs { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0.8rem; }
+
+.carac {
+    display: grid;
+    grid-template-columns: 8.5rem 4.5rem auto 1fr;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.85rem;
+}
+
+.carac-nom { font-weight: 600; }
+.carac-valeur { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--texte-doux); }
+.carac-effet { color: var(--texte-doux); font-size: 0.78rem; }
+.stats-calculees { font-size: 0.85rem; color: var(--texte); font-variant-numeric: tabular-nums; }
+
+.choix { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.choix-fait { font-size: 0.85rem; color: var(--cap); margin: 0.2rem 0; }
+
+/* --- Rapport de mission --- */
+.carte-rapport h2 { font-size: 1.7rem; }
+.carte-rapport.defaite h2 { color: var(--cramoisi); }
+.rapport-mission { color: var(--texte-doux); margin-top: 0; }
+.rapport-etoiles { font-size: 2rem; letter-spacing: 0.25em; color: var(--ambre); margin: 0.4rem 0 0.8rem; }
+.rapport-xp { margin: 0.4rem 0; padding-left: 1.2rem; }
+.rapport-xp li { margin: 0.2rem 0; }
+.carte-rapport strong { color: var(--ambre); }
+
+/* ---------------------------------------------------------------------------
+   Petits écrans
+   --------------------------------------------------------------------------- */
+@media (max-width: 620px) {
+    #hud-bas { flex-direction: column; align-items: stretch; gap: 0.5rem; min-height: 0; }
+    .btn-fin-tour { width: 100%; }
+    .hud-objectif { font-size: 0.82rem; }
+    .carte-accueil, .carte-creation, .carte-campagne, .carte-armurerie, .carte-rapport {
+        padding: 1.1rem 1rem;
+    }
+    .carac { grid-template-columns: 6.5rem 3.5rem auto; }
+    .carac-effet { grid-column: 1 / -1; }
+    .mission { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+}
+

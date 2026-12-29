@@ -264,7 +264,8 @@ Préfère les ressources **CC0**.
     ├── minecraft-trap-pvp/    # Minecraft Trap PVP
     ├── page 1/                # Page de démo
     ├── peche_game/            # Jeu de pêche 3D
-    └── slime_game/            # Slime Adventure
+    ├── slime_game/            # Slime Adventure
+    └── wh40k/                 # WH40k — Tactique (Canvas 2D, modules ES, tests Node)
 ```
 
 ### 📋 Liste des jeux (source de vérité)
@@ -278,8 +279,9 @@ Préfère les ressources **CC0**.
 | 5 | ❌⭕ Jeu de Morpion | `games/jeu1/` | JavaScript | [jouer](https://sleroy.github.io/max_games/games/jeu1/) |
 | 6 | 🟢 Slime Adventure | `games/slime_game/` | Canvas 2D | [jouer](https://sleroy.github.io/max_games/games/slime_game/) |
 | 7 | 📄 Page de démo | `games/page 1/` | HTML | [voir](https://sleroy.github.io/max_games/games/page%201/) |
+| 8 | ⚔️ WH40k — Tactique | `games/wh40k/` | Canvas 2D | [jouer](https://sleroy.github.io/max_games/games/wh40k/) |
 
-**Total : 7 entrées.**
+**Total : 8 entrées.**
 
 ### ➕ Quand un jeu est ajouté / retiré / renommé
 
@@ -296,6 +298,7 @@ Préfère les ressources **CC0**.
 
 ```bash
 node games/peche_game/tests/run.mjs   # non-régression du jeu de pêche (~2 s, Node seul)
+node games/wh40k/tests/run.mjs        # tests du jeu tactique WH40k (9 scénarios, Node seul)
 node scripts/check-syntax.mjs         # syntaxe de tous les .js / .mjs de games/
 MATRICE_CSV=docs/matrice-touche.csv node games/peche_game/tests/run.mjs   # régénère la matrice des touches
 ```
@@ -343,6 +346,26 @@ MATRICE_CSV=docs/matrice-touche.csv node games/peche_game/tests/run.mjs   # rég
 > `creerXxx(deps)`. Garde-fou automatique : `tests/scenario-modules.mjs`.
 
 Suivi des idées : `idées.md` à la racine (ignoré par git, ne pas modifier sans demande).
+
+### ⚔️ Carte rapide de `games/wh40k/`
+
+| Fichier | Rôle |
+|---|---|
+| `script.js` | orchestrateur : écrans, boucle de rendu, clics canvas, tour de l'IA |
+| `hex.js` | grille hexagonale (axial + offset), BFS de portée, pixels |
+| `donnees.js` | toutes les données : capacités, armes, armures, ennemis, 5 missions |
+| `combat.js` | règles : tours, déplacement, dégâts, capacités, vagues, victoire |
+| `ia.js` | IA ennemie (évaluation case × cible, PRNG seedé) |
+| `progression.js` | XP, niveaux, caractéristiques, compétences/spécialités |
+| `armurerie.js` | équipement (armes, armures, capacités) et butin |
+| `campagne.js` | escouade, rapport de mission, déblocages, sauvegarde localStorage |
+| `rendu.js` | dessin canvas : hex, unités, surbrillances, animations |
+| `interface.js` | écrans HTML : accueil, création, campagne, armurerie, rapport, HUD |
+| `sound.js` | sons synthétisés Web Audio |
+| `tests/` | harnais + `scenario-01` à `scenario-09` (`node games/wh40k/tests/run.mjs`) |
+
+Règles du jeu (à ne pas casser) : **aucune monnaie ni boutique** ; 1 Sergent + 2 Space
+Marines au départ ; XP et niveaux 1→10 ; le butin de mission débloque l'équipement.
 
 ### 🧰 Skills, steering et hooks
 

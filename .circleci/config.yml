@@ -17,6 +17,9 @@ jobs:
       - run:
           name: Build Vite (bundle + PWA)
           command: npm ci && npm run build
+      - run:
+          name: Tests du jeu tactique WH40k
+          command: node games/wh40k/tests/run.mjs
 
 workflows:
   verifier:

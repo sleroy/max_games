@@ -9,6 +9,7 @@ publiés sur **GitHub Pages**.
 
 | Jeu | Description | Dossier |
 |---|---|---|
+| ⚔️ **WH40k — Tactique** | Tactique au tour par tour sur carte hexagonale : campagne, escouade personnalisable, XP/niveaux, armurerie | [`games/wh40k/`](games/wh40k/) |
 | 🎣 **L'étang du Bois Neuf** | Jeu de pêche en 3D (three.js) — vent, ferrage, épreuve de force | [`games/peche_game/`](games/peche_game/) |
 | ⛏️ **Minecraft en JavaScript** | Clone de Minecraft en 3D (three.js) | [`games/minecraft/`](games/minecraft/) |
 | 🌐 **Minecraft JS — Version Online** | Version enrichie (survie, monstres, craft) | [`games/minecraft-online/`](games/minecraft-online/) |
@@ -26,6 +27,8 @@ publiés sur **GitHub Pages**.
 | ![Minecraft en JavaScript](docs/screenshots/minecraft.jpg) **Minecraft JS** | ![Minecraft JS, version online](docs/screenshots/minecraft-online.jpg) **Minecraft JS Online** |
 | ![Minecraft Trap PVP](docs/screenshots/minecraft-trap-pvp.jpg) **Minecraft Trap PVP** | ![Jeu de morpion](docs/screenshots/morpion.jpg) **Morpion** |
 | ![Slime Adventure](docs/screenshots/slime.jpg) **Slime Adventure** | ![Page de démo](docs/screenshots/demo.jpg) **Page de démo** |
+| ![WH40k : accueil](docs/screenshots/wh40k-accueil.jpg) **WH40k : accueil** | ![WH40k : combat](docs/screenshots/wh40k-combat.jpg) **WH40k : combat** |
+| ![WH40k : campagne](docs/screenshots/wh40k-campagne.jpg) **WH40k : campagne** | ![WH40k : armurerie](docs/screenshots/wh40k-armurerie.jpg) **WH40k : armurerie** |
 
 ## Structure
 
@@ -43,12 +46,13 @@ publiés sur **GitHub Pages**.
     ├── minecraft-trap-pvp/    # Minecraft Trap PVP
     ├── page 1/                # Page de démo
     ├── peche_game/            # Jeu de pêche 3D
-    └── slime_game/            # Slime Adventure
+    ├── slime_game/            # Slime Adventure
+    └── wh40k/                 # WH40k — Tactique (Canvas 2D)
 ```
 
 ## Lancer en local
 
-Comme `games/peche_game/` utilise des modules ES, mieux vaut servir le dossier via un serveur HTTP :
+Comme `games/peche_game/` et `games/wh40k/` utilisent des modules ES, mieux vaut servir le dossier via un serveur HTTP :
 
 ```bash
 python3 -m http.server 8000
@@ -60,6 +64,18 @@ serveur **et** ouvre le navigateur automatiquement.
 
 ```bash
 games/peche_game/launch.sh
+```
+
+Le jeu tactique WH40k a son propre lancement :
+
+```bash
+games/wh40k/launch.sh
+```
+
+Ses tests se lancent avec Node seul (aucune dépendance) :
+
+```bash
+node games/wh40k/tests/run.mjs
 ```
 
 Les autres jeux fonctionnent aussi en ouvrant simplement leur fichier `index.html`.

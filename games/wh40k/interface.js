@@ -1,0 +1,404 @@
+// ---------------------------------------------------------------------------
+// interface.js — ÉCRANS HTML : accueil, création d'escouade, campagne,
+// armurerie, rapport de mission, et HUD du combat.
+// Les fonctions renvoient des chaînes HTML ; script.js les branche et gère
+// l'état. Les textes sont en français, simples et courts.
+// ---------------------------------------------------------------------------
+import {
+    ARMES, ARMURES, CAPACITES, CHOIX_DEPART, COMPETENCES, SPECIALITES,
+    MAITRISE, CARACTERISTIQUES, CLASSES, MISSIONS,
+} from './donnees.js';
+import {
+    statsMarine, xpRequise, gradeDe, NIVEAU_MAX,
+    competenceDisponible, specialiteDisponible, maitriseDisponible,
+} from './progression.js';
+import { NB_MISSIONS, resultatMission } from './campagne.js';
+import { capaciteUtilisable } from './combat.js';
+import { armesDebloquees, armuresDebloquees } from './armurerie.js';
+
+/** Échappe le HTML (noms choisis par le joueur). */
+export function echappe(texte) {
+    return String(texte == null ? '' : texte)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/** ★★★ (3 étoiles max). */
+export function etoiles(n) {
+    let texte = '';
+    for (let i = 1; i <= 3; i++) texte += i <= n ? '★' : '☆';
+    return texte;
+}
+
+/** Branche les éléments [data-action] / [data-champ] sur les callbacks. */
+export function brancher(racine, actions) {
+    if (!racine) return;
+    racine.querySelectorAll('[data-action]').forEach(el => {
+        const nom = el.dataset.action;
+        const fn = actions[nom];
+        if (typeof fn !== 'function') return;
+        if (el.tagName === 'SELECT') {
+            el.addEventListener('change', () => fn(el.dataset, el.value, el));
+        } else {
+            el.addEventListener('click', (evenement) => {
+                evenement.preventDefault();
+                fn(el.dataset, el.value, el);
+            });
+        }
+    });
+    racine.querySelectorAll('[data-champ]').forEach(el => {
+        el.addEventListener('input', () => {
+            if (typeof actions.champ === 'function') actions.champ(el.dataset, el.value, el);
+        });
+    });
+}
+
+/** Petite barre d'XP d'un marine. */
+export function barreXP(marine) {
+    const max = marine.niveau >= NIVEAU_MAX;
+    const requis = xpRequise(marine.niveau);
+    const pct = max ? 100 : Math.max(0, Math.min(100, Math.round((marine.xp / requis) * 100)));
+    const titre = max ? 'Niveau maximum' : marine.xp + ' / ' + requis + ' XP';
+    return '<div class="barre-xp" title="' + titre + '"><span style="width:' + pct + '%"></span></div>';
+}
+
+// ---------------------------------------------------------------------------
+// Écran d'accueil : les 3 emplacements de sauvegarde
+// ---------------------------------------------------------------------------
+export function htmlAccueil(sauvegardes) {
+    const slots = sauvegardes.map(s => {
+        if (!s.existe) {
+            return '<div class="slot vide">'
+                + '<div class="slot-titre">Emplacement ' + s.slot + '</div>'
+                + '<p class="slot-libre">Libre</p>'
+                + '<button class="btn-accent" data-action="nouvelle" data-slot="' + s.slot + '">Nouvelle campagne</button>'
+                + '</div>';
+        }
+        const escouade = s.escouade.map(m => echappe(m.nom) + ' (niv. ' + m.niveau + ')').join(' · ');
+        const etat = s.terminee ? 'campagne terminée' : 'mission ' + s.missionActuelle + '/' + NB_MISSIONS;
+        return '<div class="slot">'
+            + '<div class="slot-titre">Emplacement ' + s.slot + ' — <span class="slot-joueur">' + echappe(s.joueur) + '</span></div>'
+            + '<p class="slot-detail">' + etat + ' · ★ ' + s.etoiles + ' · ' + s.nbTerminees + '/' + NB_MISSIONS + ' missions</p>'
+            + '<p class="slot-escouade">' + escouade + '</p>'
+            + '<div class="slot-boutons">'
+            + '<button class="btn-accent" data-action="continuer" data-slot="' + s.slot + '">Continuer ▶</button>'
+            + '<button class="btn-fantome" data-action="supprimer" data-slot="' + s.slot + '">Supprimer</button>'
+            + '</div></div>';
+    }).join('');
+
+    return '<div class="carte-accueil">'
+        + '<h1 class="titre-plaque">WH40k</h1>'
+        + '<p class="sous-titre">La croisade d\'Airain — tactique au tour par tour</p>'
+        + '<p class="sous-titre2">Ultramarines · 1 Sergent + 2 Space Marines · 5 missions</p>'
+        + '<div class="slots">' + slots + '</div>'
+        + '<p class="note">Pas de monnaie, pas de boutique : seules les victoires font progresser l\'escouade.</p>'
+        + '</div>';
+}
+
+// ---------------------------------------------------------------------------
+// Création de l'escouade : Sergent + 2 Space Marines
+// ---------------------------------------------------------------------------
+export function htmlCreation(etat) {
+    const roles = ['Sergent', 'Space Marine', 'Space Marine'];
+    const blocs = etat.marines.map((m, i) => {
+        const armes = CHOIX_DEPART.armes.map(id => {
+            const a = ARMES[id];
+            const type = a.type === 'melee' ? 'mêlée' : 'tir ' + a.porteeMin + '-' + a.porteeMax;
+            return '<option value="' + id + '"' + (id === m.arme ? ' selected' : '') + '>'
+                + echappe(a.nom) + ' (' + type + ')</option>';
+        }).join('');
+        const capacites = CHOIX_DEPART.capacites.map(id => {
+            return '<option value="' + id + '"' + (id === m.capacite ? ' selected' : '') + '>'
+                + echappe(CAPACITES[id].nom) + '</option>';
+        }).join('');
+        return '<div class="bloc-marine">'
+            + '<div class="bloc-marine-titre">' + roles[i] + '</div>'
+            + '<label>Nom <input type="text" maxlength="20" data-champ="nom" data-index="' + i + '" value="' + echappe(m.nom) + '"></label>'
+            + '<label>Arme <select data-action="arme" data-index="' + i + '">' + armes + '</select></label>'
+            + '<label>Capacité <select data-action="capacite" data-index="' + i + '">' + capacites + '</select></label>'
+            + '<p class="bloc-marine-aide">' + echappe(CAPACITES[m.capacite].description) + '</p>'
+            + '</div>';
+    }).join('');
+
+    return '<div class="carte-creation">'
+        + '<h2>Créer l\'escouade <span class="etiquette">emplacement ' + etat.slot + '</span></h2>'
+        + '<label class="champ-joueur">Nom du joueur <input type="text" maxlength="20" data-champ="joueur" value="' + echappe(etat.joueur) + '"></label>'
+        + '<div class="blocs-marines">' + blocs + '</div>'
+        + '<p class="note">Chaque marine peut être renommé. L\'arme et la capacité se changent ensuite à l\'armurerie, grâce au butin des missions (jamais de monnaie).</p>'
+        + '<div class="actions">'
+        + '<button class="btn-accent" data-action="lancer-campagne">Partir en campagne ▶</button>'
+        + '<button class="btn-fantome" data-action="retour-accueil">Retour</button>'
+        + '</div></div>';
+}
+
+// ---------------------------------------------------------------------------
+// Carte de campagne
+// ---------------------------------------------------------------------------
+function resumeStats(marine) {
+    const s = statsMarine(marine);
+    const arme = ARMES[marine.arme] || ARMES.bolter;
+    const degats = arme.degats + (arme.type === 'melee' ? s.bonusMelee : s.bonusDistance);
+    return '❤ ' + s.pvMax + ' PV · 🛡 ' + s.armure + ' · 👟 ' + s.deplacement + ' · ⚔ ' + degats + ' dég. (' + echappe(arme.nom) + ')';
+}
+
+function ficheMarineCompact(marine) {
+    return '<div class="marine-carte">'
+        + '<div class="marine-nom">' + echappe(marine.nom) + '</div>'
+        + '<div class="marine-grade">' + echappe(CLASSES[marine.classe].nom) + ' · ' + echappe(gradeDe(marine.niveau)) + ' · niveau ' + marine.niveau + '</div>'
+        + '<div class="marine-stats">' + resumeStats(marine) + '</div>'
+        + barreXP(marine)
+        + '</div>';
+}
+
+export function htmlCampagne(sauvegarde) {
+    const missions = Object.values(sauvegarde.campagne.missions || {});
+    const totalEtoiles = missions.reduce((t, m) => t + (m.etoiles || 0), 0);
+    const noeuds = MISSIONS.map(m => {
+        const res = resultatMission(sauvegarde, m.id);
+        const debloquee = m.id <= sauvegarde.campagne.missionActuelle;
+        const terminee = !!(res && res.terminee);
+        const objectif = m.objectif.type === 'survivre' ? 'Tenir ' + m.objectif.tours + ' tours' : 'Éliminer les ennemis';
+        const details = objectif + ' · ' + m.xp + ' XP' + (m.renfort ? ' · renfort' : '');
+        let classe = 'verrouillee';
+        let etiquette = '🔒';
+        let bouton = '';
+        if (debloquee) {
+            classe = terminee ? 'terminee' : 'disponible';
+            etiquette = terminee ? etoiles(res.etoiles) : 'À jouer';
+            bouton = '<button class="' + (terminee ? 'btn-fantome' : 'btn-accent') + '" data-action="jouer" data-mission="' + m.id + '">'
+                + (terminee ? 'Rejouer' : 'Jouer ▶') + '</button>';
+        }
+        return '<div class="mission ' + classe + '">'
+            + '<div class="mission-num">' + m.id + '</div>'
+            + '<div class="mission-info"><div class="mission-nom">' + echappe(m.nom) + '</div>'
+            + '<div class="mission-detail">' + details + '</div></div>'
+            + '<div class="mission-etat">' + etiquette + '</div>' + bouton + '</div>';
+    }).join('');
+
+    const actifs = sauvegarde.escouade.map(ficheMarineCompact).join('');
+    let reserve = '';
+    if (sauvegarde.roster.length) {
+        const cartes = sauvegarde.roster.map(m => {
+            const boutons = sauvegarde.escouade.map((actif, i) => {
+                return '<button class="btn-fantome" data-action="echanger" data-index="' + i
+                    + '" data-marine="' + echappe(m.id) + '">Remplacer ' + echappe(actif.nom) + '</button>';
+            }).join('');
+            return ficheMarineCompact(m) + '<div class="reserve-boutons">' + boutons + '</div>';
+        }).join('');
+        reserve = '<div class="reserve"><h3>Réserve</h3>'
+            + '<p class="note">Échange un marine de réserve contre un marine actif avant une mission.</p>'
+            + cartes + '</div>';
+    }
+
+    return '<div class="carte-campagne">'
+        + '<div class="campagne-entete">'
+        + '<div><h2>La croisade d\'Airain</h2>'
+        + '<p class="sous-titre2">Joueur : ' + echappe(sauvegarde.joueur) + ' · ★ ' + totalEtoiles + ' étoile' + (totalEtoiles > 1 ? 's' : '') + '</p></div>'
+        + '<div class="actions"><button class="btn-accent" data-action="armurerie">Armurerie & progression</button>'
+        + '<button class="btn-fantome" data-action="accueil">Accueil</button></div>'
+        + '</div>'
+        + '<h3>Missions</h3>'
+        + '<div class="missions">' + noeuds + '</div>'
+        + '<h3>Escouade active</h3>'
+        + '<div class="escouade">' + actifs + '</div>'
+        + reserve
+        + '</div>';
+}
+
+// ---------------------------------------------------------------------------
+// Armurerie & progression d'un marine
+// ---------------------------------------------------------------------------
+export function htmlArmurerie(sauvegarde, idSelectionne) {
+    const heros = [...sauvegarde.escouade, ...sauvegarde.roster];
+    const choisi = heros.find(m => m.id === idSelectionne) || heros[0];
+    const onglets = heros.map(m => {
+        return '<button class="onglet' + (m === choisi ? ' actif' : '') + '" data-action="choisir-heros" data-marine="'
+            + echappe(m.id) + '">' + echappe(m.nom) + ' <span class="niveau">niv. ' + m.niveau + '</span></button>';
+    }).join('');
+
+    const caracs = Object.entries(CARACTERISTIQUES).map(([id, def]) => {
+        const valeur = choisi.caracs[id] || 0;
+        const peut = choisi.points > 0 && valeur < def.plafond;
+        return '<div class="carac">'
+            + '<span class="carac-nom">' + echappe(def.nom) + '</span>'
+            + '<span class="carac-valeur">' + valeur + ' / ' + def.plafond + '</span>'
+            + '<button class="btn-plus" data-action="point" data-carac="' + id + '"' + (peut ? '' : ' disabled') + '>+</button>'
+            + '<span class="carac-effet">' + echappe(def.effet) + '</span></div>';
+    }).join('');
+
+    let competence;
+    if (choisi.competence) {
+        competence = '<p class="choix-fait">' + echappe(COMPETENCES[choisi.competence].nom) + ' — ' + echappe(COMPETENCES[choisi.competence].description) + '</p>';
+    } else if (choisi.niveau >= 3) {
+        competence = '<div class="choix">' + Object.entries(COMPETENCES).map(([id, c]) => {
+            return '<button class="btn-choix" data-action="competence" data-id="' + id + '" title="' + echappe(c.description) + '">' + echappe(c.nom) + '</button>';
+        }).join('') + '</div><p class="note">Choisissez une compétence (niveau 3).</p>';
+    } else {
+        competence = '<p class="note">Compétence au niveau 3.</p>';
+    }
+
+    let specialite;
+    if (choisi.specialite) {
+        specialite = '<p class="choix-fait">' + echappe(SPECIALITES[choisi.specialite].nom) + ' — ' + echappe(SPECIALITES[choisi.specialite].description) + '</p>';
+    } else if (choisi.niveau >= 6) {
+        specialite = '<div class="choix">' + Object.entries(SPECIALITES).map(([id, s]) => {
+            return '<button class="btn-choix" data-action="specialite" data-id="' + id + '" title="' + echappe(s.description) + '">' + echappe(s.nom) + '</button>';
+        }).join('') + '</div><p class="note">Choisissez une spécialité (niveau 6) : elle débloque une capacité.</p>';
+    } else {
+        specialite = '<p class="note">Spécialité au niveau 6.</p>';
+    }
+
+    let maitrise;
+    if (choisi.maitrise) {
+        maitrise = '<p class="choix-fait">' + echappe(MAITRISE.nom) + ' — ' + echappe(MAITRISE.description) + '</p>';
+    } else if (choisi.niveau >= 9) {
+        maitrise = '<button class="btn-choix" data-action="maitrise">' + echappe(MAITRISE.nom) + '</button>'
+            + '<p class="note">' + echappe(MAITRISE.description) + '</p>';
+    } else {
+        maitrise = '<p class="note">Maîtrise au niveau 9.</p>';
+    }
+
+    const optionsArme = armesDebloquees(sauvegarde).map(id => {
+        const a = ARMES[id];
+        const type = a.type === 'melee' ? 'mêlée' : 'tir ' + a.porteeMin + '-' + a.porteeMax;
+        return '<option value="' + id + '"' + (id === choisi.arme ? ' selected' : '') + '>'
+            + echappe(a.nom) + ' — ' + a.degats + ' dég., ' + type + '</option>';
+    }).join('');
+    const optionsArmure = armuresDebloquees(sauvegarde).map(id => {
+        const a = ARMURES[id];
+        return '<option value="' + id + '"' + (id === choisi.armure ? ' selected' : '') + '>'
+            + echappe(a.nom) + ' — armure ' + a.armure + (a.pv ? ', +' + a.pv + ' PV' : '') + (a.deplacement ? ', ' + a.deplacement + ' dépl.' : '') + '</option>';
+    }).join('');
+    const optionsCapacite = choisi.capacitesDebloquees.map(id => {
+        return '<option value="' + id + '"' + (id === choisi.capacite ? ' selected' : '') + '>'
+            + echappe(CAPACITES[id].nom) + ' — ' + echappe(CAPACITES[id].description) + '</option>';
+    }).join('');
+
+    const capacite = CAPACITES[choisi.capacite];
+    return '<div class="carte-armurerie">'
+        + '<div class="campagne-entete"><h2>Armurerie & progression</h2>'
+        + '<div class="actions"><button class="btn-accent" data-action="retour-campagne">Retour à la campagne</button></div></div>'
+        + '<div class="onglets">' + onglets + '</div>'
+        + '<div class="fiche-marine">'
+        + '<div class="fiche-entete"><div class="marine-nom">' + echappe(choisi.nom) + '</div>'
+        + '<div class="marine-grade">' + echappe(CLASSES[choisi.classe].nom) + ' · ' + echappe(gradeDe(choisi.niveau))
+        + ' · niveau ' + choisi.niveau + (choisi.niveau >= NIVEAU_MAX ? ' (max)' : '') + '</div>' + barreXP(choisi) + '</div>'
+        + '<p class="points">Points de caractéristique à répartir : <strong>' + choisi.points + '</strong></p>'
+        + '<div class="caracs">' + caracs + '</div>'
+        + '<p class="stats-calculees">' + resumeStats(choisi) + '</p>'
+        + '<h3>Compétence</h3>' + competence
+        + '<h3>Spécialité</h3>' + specialite
+        + '<h3>Maîtrise</h3>' + maitrise
+        + '<h3>Équipement</h3>'
+        + '<label>Arme <select data-action="equiper-arme">' + optionsArme + '</select></label>'
+        + '<label>Armure <select data-action="equiper-armure">' + optionsArmure + '</select></label>'
+        + '<label>Capacité <select data-action="equiper-capacite">' + optionsCapacite + '</select></label>'
+        + '<p class="note">Capacité : ' + echappe(capacite.description) + ' (recharge ' + capacite.recharge + ' tours).</p>'
+        + '</div></div>';
+}
+
+// ---------------------------------------------------------------------------
+// Rapport de mission
+// ---------------------------------------------------------------------------
+export function htmlRapport(rapport, mission) {
+    if (!rapport.victoire) {
+        return '<div class="carte-rapport defaite">'
+            + '<h2>Défaite</h2>'
+            + '<p>L\'escouade est repoussée sur « ' + echappe(mission.nom) + ' ».</p>'
+            + '<p class="note">Aucune perte définitive : on peut retenter la mission quand on veut.</p>'
+            + '<div class="actions">'
+            + '<button class="btn-accent" data-action="rejouer" data-mission="' + mission.id + '">Retenter ▶</button>'
+            + '<button class="btn-fantome" data-action="retour-campagne">Carte de campagne</button>'
+            + '</div></div>';
+    }
+    const lignes = rapport.xpParMarine.map(l => {
+        const montee = l.niveauxGagnes > 0
+            ? ' → <strong>niveau +' + l.niveauxGagnes + '</strong> (+' + l.pointsGagnes + ' points à répartir)'
+            : '';
+        return '<li>' + echappe(l.nom) + ' : +' + l.xp + ' XP' + montee + '</li>';
+    }).join('');
+    const butin = [];
+    for (const id of rapport.butin.armes) butin.push(echappe(ARMES[id].nom));
+    for (const id of rapport.butin.armures) butin.push(echappe(ARMURES[id].nom));
+    const renfort = rapport.renfort
+        ? '<p>🎁 <strong>Renfort : ' + echappe(rapport.renfort.nom) + '</strong> (niveau ' + rapport.renfort.niveau + ') rejoint la réserve.</p>'
+        : '';
+    const deblocage = rapport.deblocageMission
+        ? '<p>🔓 Nouvelle mission débloquée : n° ' + rapport.deblocageMission + '.</p>'
+        : '';
+    const suivant = rapport.deblocageMission
+        ? '<button class="btn-accent" data-action="jouer" data-mission="' + rapport.deblocageMission + '">Mission suivante ▶</button>'
+        : '';
+    return '<div class="carte-rapport">'
+        + '<h2>Victoire</h2>'
+        + '<p class="rapport-mission">' + echappe(mission.nom) + '</p>'
+        + '<p class="rapport-etoiles">' + etoiles(rapport.etoiles) + '</p>'
+        + '<ul class="rapport-xp">' + lignes + '</ul>'
+        + '<p>Butin : ' + (butin.length ? butin.join(', ') : '—') + '</p>'
+        + renfort + deblocage
+        + '<div class="actions">'
+        + suivant
+        + '<button class="btn-fantome" data-action="armurerie">Armurerie</button>'
+        + '<button class="btn-fantome" data-action="retour-campagne">Carte de campagne</button>'
+        + '</div></div>';
+}
+
+// ---------------------------------------------------------------------------
+// HUD du combat (DOM)
+// ---------------------------------------------------------------------------
+export function majHud(etat) {
+    const { partie, selection, modeCapacite, objectif } = etat;
+    if (!partie) return;
+    const elTour = document.getElementById('hud-tour');
+    const elObj = document.getElementById('hud-objectif');
+    const btnFin = document.getElementById('btn-fin-tour');
+    const fiche = document.getElementById('fiche-unite');
+    if (elTour) elTour.textContent = 'Tour ' + partie.tour;
+    if (elObj) elObj.textContent = objectif || '';
+    if (btnFin) btnFin.disabled = partie.phase !== 'joueur' || !!partie.resultat;
+    if (!fiche) return;
+
+    if (!selection || selection.pv <= 0) {
+        fiche.innerHTML = '<p class="aide">Touchez un marine pour le déplacer, attaquer ou utiliser sa capacité.</p>';
+        return;
+    }
+    const u = selection;
+    const dispo = capaciteUtilisable(partie, u);
+    let texteBouton = 'Aucune capacité';
+    if (u.capacite) {
+        if (modeCapacite) texteBouton = 'Choisissez une cible… (annuler)';
+        else if (u.aJoue.action) texteBouton = u.capacite.nom + ' (utilisée)';
+        else if (u.capacite.rechargeRestante > 0) texteBouton = u.capacite.nom + ' (recharge : ' + u.capacite.rechargeRestante + ')';
+        else texteBouton = u.capacite.nom + ' (prête)';
+    }
+    const degats = u.arme.degats + (u.arme.type === 'melee' ? u.bonusMelee : u.bonusDistance);
+    fiche.innerHTML =
+        '<div class="fiche-nom">' + echappe(u.nom)
+        + '<span class="fiche-grade">' + echappe(u.marine ? gradeDe(u.marine.niveau) : '') + '</span></div>'
+        + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' · 🛡 ' + u.armure + ' · 👟 ' + u.deplacement + ' · ⚔ ' + degats + ' dég.</div>'
+        + '<div class="fiche-arme">' + echappe(u.arme.nom) + ' · '
+        + (u.arme.type === 'melee' ? 'mêlée' : 'tir ' + u.arme.porteeMin + '-' + u.arme.porteeMax)
+        + ' · ' + u.arme.degats + ' dégâts</div>'
+        + '<div class="fiche-actions">'
+        + '<button class="btn-capacite' + (modeCapacite ? ' actif' : '') + '" data-action="capacite"'
+        + (u.capacite && (modeCapacite || dispo.ok) ? '' : ' disabled') + '>' + echappe(texteBouton) + '</button>'
+        + '<span class="fiche-etat">Déplacement : ' + (u.aJoue.deplacement ? 'utilisé' : 'disponible')
+        + ' · Action : ' + (u.aJoue.action ? 'utilisée' : 'disponible') + '</span>'
+        + '</div>';
+}
+
+/** Affiche (ou cache) la bannière centrale de tour. */
+export function afficherBanniere(texte) {
+    const el = document.getElementById('banniere');
+    if (!el) return;
+    if (!texte) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+    }
+    el.textContent = texte;
+    el.hidden = false;
+}
