@@ -23,14 +23,19 @@ export default function scenario(t) {
     t.egal('Frère', P.gradeDe(1), 'niveau 1 : Frère');
     t.egal('Frère Vétéran', P.gradeDe(3), 'niveau 3 : Frère Vétéran');
     t.egal('Sergent', P.gradeDe(5), 'niveau 5 : Sergent');
+    t.egal('Lieutenant', P.gradeDe(7), 'niveau 7 : Lieutenant');
     t.egal('Capitaine', P.gradeDe(10), 'niveau 10 : Capitaine');
+    t.egal('Commune', P.rareteDe(1), 'niveau 1 : rareté commune');
+    t.egal('Rare', P.rareteDe(5), 'niveau 5 : rareté rare');
+    t.egal('Héroïque', P.rareteDe(7), 'niveau 7 : rareté héroïque');
+    t.egal('Légendaire', P.rareteDe(9), 'niveau 9 : rareté légendaire');
 
     // --- Stats de base ------------------------------------------------------
     let m = marineTest();
     let stats = P.statsMarine(m);
     t.egal(1, m.niveau, 'niveau 1 au départ');
     t.egal(0, m.points, 'aucun point au départ');
-    t.egal(30, stats.pvMax, 'PV max de base : 30');
+    t.egal(2, stats.pvMax, 'Blessures max de base : 2');
     t.egal(1, stats.armure, 'armure énergétique : 1');
     t.egal(4, stats.deplacement, 'déplacement de base : 4');
     t.egal(0, stats.bonusDistance, 'aucun bonus de tir');
@@ -61,7 +66,7 @@ export default function scenario(t) {
     t.vrai(P.repartirPoint(m, 'endurance'), '1 point en Endurance');
     t.egal(1, m.caracs.endurance, 'Endurance = 1');
     t.egal(1, m.points, 'il reste 1 point');
-    t.egal(33, P.statsMarine(m).pvMax, 'Endurance 1 : +3 PV max');
+    t.egal(3, P.statsMarine(m).pvMax, 'Endurance 1 : +1 blessure');
     t.vrai(P.repartirPoint(m, 'tir'), '1 point en Tir');
     t.egal(1, P.statsMarine(m).bonusDistance, 'Tir 1 : +1 dégât à distance');
     t.faux(P.repartirPoint(m, 'force'), 'plus de point : refusé');
@@ -115,7 +120,7 @@ export default function scenario(t) {
     const robuste = marineTest();
     P.ajouterXP(robuste, 250);
     P.choisirCompetence(robuste, 'robustesse');
-    t.egal(36, P.statsMarine(robuste).pvMax, 'Robustesse : +6 PV');
+    t.egal(3, P.statsMarine(robuste).pvMax, 'Robustesse : +1 blessure');
     t.egal(2, P.statsMarine(robuste).armure, 'Robustesse : +1 armure');
 
     const cogneur = marineTest({ arme: 'epeeTronconneuse' });
@@ -165,7 +170,7 @@ export default function scenario(t) {
     m = marineTest();
     m.armure = 'terminator';
     stats = P.statsMarine(m);
-    t.egal(36, stats.pvMax, 'Terminator : +6 PV');
+    t.egal(4, stats.pvMax, 'Terminator : +2 blessures');
     t.egal(3, stats.armure, 'Terminator : armure 3');
     t.egal(3, stats.deplacement, 'Terminator : −1 déplacement');
 

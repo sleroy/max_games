@@ -6,7 +6,7 @@
 
 // --- Les 5 caractéristiques : 2 points à répartir par niveau --------------
 export const CARACTERISTIQUES = {
-    endurance: { nom: 'Endurance', effet: '+3 PV max par point', plafond: 5 },
+    endurance: { nom: 'Endurance', effet: '+1 blessure par point', plafond: 5 },
     force: { nom: 'Force', effet: '+1 dégât au corps à corps par point', plafond: 5 },
     tir: { nom: 'Tir (CT)', effet: '+1 dégât à distance par point', plafond: 5 },
     agilite: { nom: 'Agilité', effet: '+1 déplacement par point', plafond: 4 },
@@ -15,9 +15,9 @@ export const CARACTERISTIQUES = {
 
 // --- Classes de Space Marines (stats de base) ------------------------------
 export const CLASSES = {
-    sergent: { nom: 'Sergent', pv: 34, deplacement: 4 },
-    spaceMarine: { nom: 'Space Marine', pv: 30, deplacement: 4 },
-    archiviste: { nom: 'Archiviste', pv: 28, deplacement: 4 },
+    sergent: { nom: 'Sergent', pv: 2, deplacement: 4, force: 4, endurance: 4, sauvegarde: 3, mouvement: 6 },
+    spaceMarine: { nom: 'Space Marine', pv: 2, deplacement: 4, force: 4, endurance: 4, sauvegarde: 3, mouvement: 6 },
+    archiviste: { nom: 'Archiviste', pv: 2, deplacement: 4, force: 4, endurance: 4, sauvegarde: 3, mouvement: 6 },
 };
 
 /** Choix proposés à la création de l'escouade. */
@@ -29,21 +29,21 @@ export const CHOIX_DEPART = {
 // --- Armes ------------------------------------------------------------------
 // type: 'melee' | 'distance' ; perceArmure: points d'armure ignorés.
 export const ARMES = {
-    epeeTronconneuse: { nom: 'Épée tronçonneuse', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 6, perceArmure: 0, debloque: 'depart' },
-    pistoletBolter: { nom: 'Pistolet bolter', type: 'distance', porteeMin: 1, porteeMax: 2, degats: 4, perceArmure: 0, debloque: 'depart' },
-    bolter: { nom: 'Bolter', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 6, perceArmure: 0, debloque: 'depart' },
-    epeeEnergetique: { nom: 'Épée énergétique', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 8, perceArmure: 1, debloque: 'mission2' },
-    fuseur: { nom: 'Fuseur', type: 'distance', porteeMin: 1, porteeMax: 2, degats: 8, perceArmure: 2, debloque: 'mission2' },
-    canonLaser: { nom: 'Canon laser', type: 'distance', porteeMin: 2, porteeMax: 4, degats: 9, perceArmure: 0, debloque: 'mission3' },
-    lancePlasma: { nom: 'Lance-plasma', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 10, perceArmure: 0, surchauffe: 1, debloque: 'mission4' },
-    gantelet: { nom: 'Gantelet énergétique', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 10, perceArmure: 1, debloque: 'mission4' },
-    marteauTonnerre: { nom: 'Marteau tonnerre', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 12, perceArmure: 0, malusDeplacement: 1, debloque: 'mission5' },
+    epeeTronconneuse: { nom: 'Épée tronçonneuse', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 2, perceArmure: 2, debloque: 'depart' },
+    pistoletBolter: { nom: 'Pistolet bolter', type: 'distance', porteeMin: 1, porteeMax: 2, degats: 1, perceArmure: 1, debloque: 'depart' },
+    bolter: { nom: 'Bolter', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 1, perceArmure: 1, debloque: 'depart' },
+    epeeEnergetique: { nom: 'Épée énergétique', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 2, perceArmure: 3, debloque: 'mission2' },
+    fuseur: { nom: 'Fuseur', type: 'distance', porteeMin: 1, porteeMax: 2, degats: 3, perceArmure: 4, debloque: 'mission2' },
+    canonLaser: { nom: 'Canon laser', type: 'distance', porteeMin: 2, porteeMax: 4, degats: 3, perceArmure: 3, debloque: 'mission3' },
+    lancePlasma: { nom: 'Lance-plasma', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 3, perceArmure: 3, surchauffe: 1, debloque: 'mission4' },
+    gantelet: { nom: 'Gantelet énergétique', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 3, perceArmure: 2, debloque: 'mission4' },
+    marteauTonnerre: { nom: 'Marteau tonnerre', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 4, perceArmure: 3, malusDeplacement: 1, debloque: 'mission5' },
 };
 
 // --- Armures ----------------------------------------------------------------
 export const ARMURES = {
-    energetique: { nom: 'Armure énergétique', armure: 1, deplacement: 0, pv: 0, debloque: 'depart' },
-    terminator: { nom: 'Armure terminator', armure: 3, deplacement: -1, pv: 6, debloque: 'mission4' },
+    energetique: { nom: 'Armure énergétique', armure: 1, sauvegarde: 3, deplacement: 0, pv: 0, debloque: 'depart' },
+    terminator: { nom: 'Armure terminator', armure: 3, sauvegarde: 2, deplacement: -1, pv: 2, debloque: 'mission4' },
 };
 
 // --- Capacités (pouvoirs spéciaux équipables, 1 par marine) ----------------
@@ -115,35 +115,43 @@ export const GRADES = [
     { niveau: 1, titre: 'Frère' },
     { niveau: 3, titre: 'Frère Vétéran' },
     { niveau: 5, titre: 'Sergent' },
-    { niveau: 7, titre: 'Sergent Vétéran' },
+    { niveau: 7, titre: 'Lieutenant' },
     { niveau: 9, titre: 'Capitaine' },
+];
+
+/** Rareté adaptée au jeu : les héros progressent au-delà du profil de base. */
+export const RARETES = [
+    { niveau: 1, titre: 'Commune' },
+    { niveau: 5, titre: 'Rare' },
+    { niveau: 7, titre: 'Héroïque' },
+    { niveau: 9, titre: 'Légendaire' },
 ];
 
 // --- Ennemis (IA) ------------------------------------------------------------
 export const ENNEMIS = {
     guerrierNecron: {
-        nom: 'Guerrier nécron', pv: 26, armure: 2, deplacement: 3,
-        arme: { nom: 'Fusil à éclats', type: 'distance', porteeMin: 1, porteeMax: 2, degats: 5, perceArmure: 0 },
+        nom: 'Guerrier nécron', pv: 1, armure: 2, sauvegarde: 4, endurance: 4, force: 4, deplacement: 3,
+        arme: { nom: 'Fusil à éclats', type: 'distance', porteeMin: 1, porteeMax: 2, degats: 1, perceArmure: 1 },
     },
     immortel: {
-        nom: 'Immortel', pv: 30, armure: 3, deplacement: 3,
-        arme: { nom: 'Carabine tesla', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 6, perceArmure: 1 },
+        nom: 'Immortel', pv: 1, armure: 3, sauvegarde: 3, endurance: 5, force: 5, deplacement: 3,
+        arme: { nom: 'Carabine tesla', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 2, perceArmure: 2 },
     },
     scarabee: {
-        nom: 'Scarabée nécron', pv: 12, armure: 0, deplacement: 5,
-        arme: { nom: 'Mandibules', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 4, perceArmure: 0 },
+        nom: 'Scarabée nécron', pv: 1, armure: 1, sauvegarde: 7, endurance: 2, force: 3, deplacement: 5,
+        arme: { nom: 'Mandibules', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 1, perceArmure: 0 },
     },
     seigneurNecron: {
-        nom: 'Seigneur nécron', pv: 70, armure: 4, deplacement: 3, regeneration: 4,
-        arme: { nom: 'Fauchon d\'éclats', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 9, perceArmure: 1 },
+        nom: 'Seigneur nécron', pv: 6, armure: 4, sauvegarde: 2, endurance: 5, force: 6, deplacement: 3, regeneration: 1,
+        arme: { nom: 'Fauchon d\'éclats', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 3, perceArmure: 3 },
     },
     boyz: {
-        nom: 'Boyz', pv: 22, armure: 1, deplacement: 4,
-        arme: { nom: 'Kikoup', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 6, perceArmure: 0 },
+        nom: 'Boyz', pv: 1, armure: 1, sauvegarde: 6, endurance: 5, force: 4, deplacement: 4,
+        arme: { nom: 'Kikoup', type: 'melee', porteeMin: 1, porteeMax: 1, degats: 1, perceArmure: 0 },
     },
     loota: {
-        nom: 'Loota', pv: 24, armure: 1, deplacement: 3,
-        arme: { nom: 'Lance-rokettes', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 7, perceArmure: 1 },
+        nom: 'Loota', pv: 1, armure: 1, sauvegarde: 6, endurance: 4, force: 3, deplacement: 3,
+        arme: { nom: 'Lance-rokettes', type: 'distance', porteeMin: 2, porteeMax: 3, degats: 2, perceArmure: 2 },
     },
 };
 

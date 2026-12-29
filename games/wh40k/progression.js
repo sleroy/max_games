@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 import {
     CARACTERISTIQUES, CLASSES, ARMES, ARMURES, CAPACITES,
-    COMPETENCES, SPECIALITES, GRADES,
+    COMPETENCES, SPECIALITES, GRADES, RARETES,
 } from './donnees.js';
 
 export const NIVEAU_MAX = 10;
@@ -21,6 +21,15 @@ export function gradeDe(niveau) {
     let titre = GRADES[0].titre;
     for (const g of GRADES) {
         if (niveau >= g.niveau) titre = g.titre;
+    }
+    return titre;
+}
+
+/** Rareté du personnage selon son niveau : commune → légendaire. */
+export function rareteDe(niveau) {
+    let titre = RARETES[0].titre;
+    for (const r of RARETES) {
+        if (niveau >= r.niveau) titre = r.titre;
     }
     return titre;
 }
@@ -49,7 +58,7 @@ export function statsMarine(marine) {
     const tirPrecis = marine.competence === 'tirPrecis' && arme.type === 'distance';
     const maitrise = marine.maitrise === true;
 
-    const pvMax = base.pv + endurance * 3 + armure.pv + (robuste ? 6 : 0);
+    const pvMax = base.pv + endurance + armure.pv + (robuste ? 1 : 0);
     let deplacement = base.deplacement + agilite + armure.deplacement
         + (mobilite ? 1 : 0) + (maitrise ? 1 : 0) - (arme.malusDeplacement || 0);
     deplacement = Math.max(1, deplacement);
@@ -57,6 +66,10 @@ export function statsMarine(marine) {
     return {
         pvMax,
         armure: armure.armure + (robuste ? 1 : 0) + (maitrise ? 1 : 0),
+        sauvegarde: armure.sauvegarde || base.sauvegarde || 3,
+        endurance: base.endurance + endurance,
+        force: base.force + force,
+        ballisticSkill: 3,
         deplacement,
         bonusMelee: force + (coupPuissant ? 2 : 0),
         bonusDistance: tir,

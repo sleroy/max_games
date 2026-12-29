@@ -9,7 +9,7 @@ import {
     MAITRISE, CARACTERISTIQUES, CLASSES, MISSIONS,
 } from './donnees.js';
 import {
-    statsMarine, xpRequise, gradeDe, NIVEAU_MAX,
+    statsMarine, xpRequise, gradeDe, rareteDe, NIVEAU_MAX,
     competenceDisponible, specialiteDisponible, maitriseDisponible,
 } from './progression.js';
 import { NB_MISSIONS, resultatMission } from './campagne.js';
@@ -141,13 +141,16 @@ function resumeStats(marine) {
     const s = statsMarine(marine);
     const arme = ARMES[marine.arme] || ARMES.bolter;
     const degats = arme.degats + (arme.type === 'melee' ? s.bonusMelee : s.bonusDistance);
-    return '❤ ' + s.pvMax + ' PV · 🛡 ' + s.armure + ' · 👟 ' + s.deplacement + ' · ⚔ ' + degats + ' dég. (' + echappe(arme.nom) + ')';
+    return '❤ ' + s.pvMax + ' blessures · 🛡 Sv ' + s.sauvegarde + '+ · 👟 ' + s.deplacement
+        + ' · T ' + s.endurance + ' · F ' + s.force
+        + ' · ⚔ ' + degats + ' dég. (' + echappe(arme.nom) + ')';
 }
 
 function ficheMarineCompact(marine) {
     return '<div class="marine-carte">'
         + '<div class="marine-nom">' + echappe(marine.nom) + '</div>'
-        + '<div class="marine-grade">' + echappe(CLASSES[marine.classe].nom) + ' · ' + echappe(gradeDe(marine.niveau)) + ' · niveau ' + marine.niveau + '</div>'
+        + '<div class="marine-grade">' + echappe(CLASSES[marine.classe].nom) + ' · ' + echappe(gradeDe(marine.niveau))
+        + ' · ' + echappe(rareteDe(marine.niveau)) + ' · niveau ' + marine.niveau + '</div>'
         + '<div class="marine-stats">' + resumeStats(marine) + '</div>'
         + barreXP(marine)
         + '</div>';
@@ -285,6 +288,7 @@ export function htmlArmurerie(sauvegarde, idSelectionne) {
         + '<div class="fiche-marine">'
         + '<div class="fiche-entete"><div class="marine-nom">' + echappe(choisi.nom) + '</div>'
         + '<div class="marine-grade">' + echappe(CLASSES[choisi.classe].nom) + ' · ' + echappe(gradeDe(choisi.niveau))
+        + ' · ' + echappe(rareteDe(choisi.niveau))
         + ' · niveau ' + choisi.niveau + (choisi.niveau >= NIVEAU_MAX ? ' (max)' : '') + '</div>' + barreXP(choisi) + '</div>'
         + '<p class="points">Points de caractéristique à répartir : <strong>' + choisi.points + '</strong></p>'
         + '<div class="caracs">' + caracs + '</div>'
@@ -378,7 +382,9 @@ export function majHud(etat) {
     fiche.innerHTML =
         '<div class="fiche-nom">' + echappe(u.nom)
         + '<span class="fiche-grade">' + echappe(u.marine ? gradeDe(u.marine.niveau) : '') + '</span></div>'
-        + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' · 🛡 ' + u.armure + ' · 👟 ' + u.deplacement + ' · ⚔ ' + degats + ' dég.</div>'
+        + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' · 🛡 Sv ' + (u.sauvegarde || 3) + '+'
+        + ' · T ' + (u.endurance || 4) + ' · F ' + (u.force || 4)
+        + ' · 👟 ' + u.deplacement + ' · ⚔ ' + degats + ' dég.</div>'
         + '<div class="fiche-arme">' + echappe(u.arme.nom) + ' · '
         + (u.arme.type === 'melee' ? 'mêlée' : 'tir ' + u.arme.porteeMin + '-' + u.arme.porteeMax)
         + ' · ' + u.arme.degats + ' dégâts</div>'

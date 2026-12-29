@@ -48,14 +48,14 @@ export default function scenario(t) {
     let unite = X.unitesDe(partie, 'joueur')[0];
     t.egal('Épée tronçonneuse', unite.arme.nom, 'unité équipée de l\'épée tronçonneuse');
     t.egal(1, unite.arme.porteeMax, 'épée : portée 1');
-    t.egal(6, unite.arme.degats, 'épée : 6 dégâts');
+    t.egal(2, unite.arme.degats, 'épée tronçonneuse : 2 blessures');
 
     const tireur = C.creerMarine({ nom: 'Tireur', arme: 'canonLaser' });
     partie = partieAvec(tireur);
     unite = X.unitesDe(partie, 'joueur')[0];
     t.egal('Canon laser', unite.arme.nom, 'unité équipée du canon laser');
     t.egal(4, unite.arme.porteeMax, 'canon laser : portée 4');
-    t.egal(9, unite.arme.degats, 'canon laser : 9 dégâts');
+    t.egal(3, unite.arme.degats, 'canon laser : 3 blessures');
 
     // --- Arme perforante : ignore des points d'armure ------------------------
     const immortel = X.unitesDe(partie, 'ennemi')[0];
@@ -64,22 +64,22 @@ export default function scenario(t) {
     const p2 = partieAvec(lame);
     const u2 = X.unitesDe(p2, 'joueur')[0];
     const imm2 = X.unitesDe(p2, 'ennemi')[0];
-    t.egal(1, u2.arme.perceArmure, 'épée énergétique : perce 1 armure');
-    t.egal(6, X.degatsAttaque(p2, u2, imm2), '8 dégâts − (3 − 1) armure = 6');
+    t.egal(3, u2.arme.perceArmure, 'épée énergétique : perce 3 points d\'armure');
+    t.egal(2, X.degatsAttaque(p2, u2, imm2), 'épée énergétique : 2 blessures contre l\'Immortel');
 
     const fuseur = C.creerMarine({ nom: 'Fuseur', arme: 'fuseur' });
     const p3 = partieAvec(fuseur);
     const u3 = X.unitesDe(p3, 'joueur')[0];
     const imm3 = X.unitesDe(p3, 'ennemi')[0];
-    t.egal(2, u3.arme.perceArmure, 'fuseur : perce 2 armure');
-    t.egal(7, X.degatsAttaque(p3, u3, imm3), '8 dégâts − (3 − 2) armure = 7');
+    t.egal(4, u3.arme.perceArmure, 'fuseur : perce 4 points d\'armure');
+    t.egal(3, X.degatsAttaque(p3, u3, imm3), 'fuseur : 3 blessures contre l\'Immortel');
 
     // --- Armure terminator : +6 PV, armure 3, −1 déplacement ----------------
     const termi = C.creerMarine({ nom: 'Termi', arme: 'bolter' });
     termi.armure = 'terminator';
     const p4 = partieAvec(termi);
     const u4 = X.unitesDe(p4, 'joueur')[0];
-    t.egal(36, u4.pvMax, 'Terminator : 30 + 6 PV');
+    t.egal(4, u4.pvMax, 'Terminator : 2 blessures de base + 2');
     t.egal(3, u4.armure, 'Terminator : armure 3');
     t.egal(3, u4.deplacement, 'Terminator : −1 déplacement');
 
