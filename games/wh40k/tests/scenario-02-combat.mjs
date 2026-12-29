@@ -4,6 +4,7 @@
 import * as X from '../combat.js';
 import * as H from '../hex.js';
 import * as C from '../campagne.js';
+import { animationsDepuisEvenements } from '../rendu.js';
 
 const MISSION_TEST = {
     id: 0, nom: 'test', objectif: { type: 'eliminer' }, xp: 0, etoilesTours: 99,
@@ -86,6 +87,13 @@ export default function scenario(t) {
     const critique = X.detailsDegatsAttaque(partie, alpha, cibleVariable, { aleatoire: true, rng: () => 0 });
     t.vrai(critique.critique, 'un résultat aléatoire de 0 déclenche un coup critique');
     t.egal(130, critique.degats, 'coup critique : dégâts de base augmentés à 1,5');
+
+    const effetsCritiques = animationsDepuisEvenements([{
+        type: 'degats', cible: necron1, q: necron1.q, r: necron1.r,
+        valeur: 150, critique: true,
+    }], 1000);
+    t.vrai(effetsCritiques.some(a => a.critique && a.type === 'texte'), 'le texte critique est créé');
+    t.vrai(effetsCritiques.some(a => a.critique && a.type === 'impact'), 'l\'impact critique est créé');
 
     // --- Déplacement --------------------------------------------------------
     // bravo est en [1,3] -> axial (0,3). Case [2,3] -> axial (1,3).

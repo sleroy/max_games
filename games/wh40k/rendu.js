@@ -133,6 +133,17 @@ function dessinerSurbrillances(ctx, etat) {
             ctx.stroke();
         }
     }
+    if (Array.isArray(etat.casesDeploiement)) {
+        for (const c0 of etat.casesDeploiement) {
+            const c = centreHex(c0.q, c0.r, cadrage);
+            traceHex(ctx, c.x, c.y, taille * 0.9);
+            ctx.fillStyle = 'rgba(79,195,247,0.28)';
+            ctx.fill();
+            ctx.lineWidth = Math.max(1.5, taille * 0.05);
+            ctx.strokeStyle = 'rgba(79,195,247,0.75)';
+            ctx.stroke();
+        }
+    }
 }
 
 function dessinerUnite(ctx, unite, cadrage, selection, jeuActif) {
@@ -242,10 +253,22 @@ function dessinerAnimations(ctx, animations, cadrage, temps) {
             ctx.save();
             ctx.globalAlpha = 1 - t;
             ctx.strokeStyle = a.couleur || '#ffd08a';
-            ctx.lineWidth = Math.max(2, taille * 0.1);
+            ctx.lineWidth = Math.max(a.critique ? 3 : 2, taille * (a.critique ? 0.16 : 0.1));
             ctx.beginPath();
-            ctx.arc(c.x, c.y, taille * (0.25 + 0.6 * t), 0, Math.PI * 2);
+            ctx.arc(c.x, c.y, taille * (a.critique ? 0.25 + 1.05 * t : 0.25 + 0.6 * t), 0, Math.PI * 2);
             ctx.stroke();
+            if (a.critique) {
+                ctx.translate(c.x, c.y);
+                ctx.rotate(t * Math.PI * 0.75);
+                ctx.strokeStyle = '#fff1a6';
+                ctx.beginPath();
+                for (let i = 0; i < 12; i++) {
+                    const angle = i * Math.PI / 6;
+                    ctx.moveTo(Math.cos(angle) * taille * 0.22, Math.sin(angle) * taille * 0.22);
+                    ctx.lineTo(Math.cos(angle) * taille * (0.55 + t * 0.18), Math.sin(angle) * taille * (0.55 + t * 0.18));
+                }
+                ctx.stroke();
+            }
             ctx.restore();
         } else if (a.type === 'texte') {
             const c = centreHex(a.q, a.r, cadrage);
@@ -284,7 +307,9 @@ export function dessiner(ctx, etat) {
     dessinerSurbrillances(ctx, etat);
     const jeuActif = partie.phase === 'joueur' && !partie.resultat;
     for (const u of partie.unites) {
-        if (u.pv > 0) dessinerUnite(ctx, u, cadrage, selection, jeuActif);
+        if (u.pv > 0 && dansCarte(partie.carte, u.q, u.r)) {
+            dessinerUnite(ctx, u, cadrage, selection, jeuActif);
+        }
     }
     dessinerAnimations(ctx, animations, cadrage, temps);
 }
@@ -302,13 +327,20 @@ export function animationsDepuisEvenements(evenements, maintenant) {
             animations.push({ type: 'tir', de: e.de, vers: e.vers, equipe: e.equipe, debut: maintenant, duree: 240 });
         } else if (e.type === 'degats') {
             const estJoueur = e.cible && e.cible.equipe === 'joueur';
+            const critique = !!e.critique;
             animations.push({
                 type: 'texte', q: e.q, r: e.r,
-                texte: '−' + e.valeur,
-                couleur: estJoueur ? '#ff8a7a' : '#ffd08a',
+                texte: critique ? 'CRITIQUE −' + e.valeur : '−' + e.valeur,
+                couleur: critique ? '#fff1a6' : (estJoueur ? '#ff8a7a' : '#ffd08a'),
                 debut: maintenant + 60, duree: 800,
+                critique,
             });
-            animations.push({ type: 'impact', q: e.q, r: e.r, couleur: estJoueur ? '#ff8a7a' : '#ffd08a', debut: maintenant, duree: 320 });
+            animations.push({
+                type: 'impact', q: e.q, r: e.r,
+                couleur: critique ? '#fff1a6' : (estJoueur ? '#ff8a7a' : '#ffd08a'),
+                debut: maintenant, duree: critique ? 620 : 320,
+                critique,
+            });
         } else if (e.type === 'soin') {
             animations.push({
                 type: 'texte', q: e.q, r: e.r,

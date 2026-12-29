@@ -617,6 +617,7 @@ export function creerRendu3D(canvas) {
         cibles: creerPool(geoAnneauCible, new THREE.MeshBasicMaterial({ color: 0xc4443a, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }), 0.045, true),
         alliees: creerPool(geoAnneauCible, new THREE.MeshBasicMaterial({ color: 0x5fb49c, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }), 0.045, true),
         zone: creerPool(geoDisqueZone, new THREE.MeshBasicMaterial({ color: 0x5fb49c, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0.035, true),
+        deploiement: creerPool(geoHexCalque, new THREE.MeshBasicMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.42, depthWrite: false }), 0.028, false),
     };
     const anneauSelection = new THREE.Mesh(geoAnneauSelection, new THREE.MeshBasicMaterial({
         color: 0xf2a94b, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false,
@@ -728,6 +729,7 @@ export function creerRendu3D(canvas) {
         const racine = new THREE.Group();
         const pos = mondeDepuisCase(repere, unite.q, unite.r);
         racine.position.set(pos.x, 0, pos.z);
+        racine.visible = dansCarte(partieCourante.carte, unite.q, unite.r);
         const construit = creerModeleUnite(unite);
         construit.modele.scale.multiplyScalar(ECHELLE_UNITE);
         const hauteur = construit.hauteur * ECHELLE_UNITE;
@@ -832,19 +834,33 @@ export function creerRendu3D(canvas) {
         const flash = creerFlash(new THREE.Color(couleur).getHex(), 0.9);
         flash.position.set(pos.x, 0.9, pos.z);
         groupeEffets.add(flash);
+        let etoile = null;
+        if (a.critique) {
+            etoile = creerFlash(0xfff1a6, 1.8);
+            etoile.position.set(pos.x, 1.35, pos.z);
+            groupeEffets.add(etoile);
+        }
         effets.push({
             debut: a.debut,
             duree: a.duree,
             maj(t) {
-                anneau.scale.setScalar(1 + t * 2.4);
-                anneau.material.opacity = 0.85 * (1 - t);
-                flash.material.opacity = 0.9 * (1 - t);
-                flash.scale.setScalar(0.5 + t * 1.1);
+                const facteur = a.critique ? 3.8 : 2.4;
+                anneau.scale.setScalar(1 + t * facteur);
+                anneau.material.opacity = (a.critique ? 1 : 0.85) * (1 - t);
+                flash.material.opacity = (a.critique ? 1 : 0.9) * (1 - t);
+                flash.scale.setScalar((a.critique ? 0.8 : 0.5) + t * (a.critique ? 1.8 : 1.1));
+                if (etoile) {
+                    etoile.rotation.z = t * Math.PI * 2;
+                    etoile.material.opacity = 0.95 * (1 - t);
+                    etoile.scale.setScalar(0.7 + t * 1.5);
+                }
             },
             retirer() {
                 groupeEffets.remove(anneau, flash);
+                if (etoile) groupeEffets.remove(etoile);
                 anneau.material.dispose();
                 flash.material.dispose();
+                if (etoile) etoile.material.dispose();
             },
         });
     }
@@ -960,6 +976,7 @@ export function creerRendu3D(canvas) {
                 continue;
             }
             if (!visuel) visuel = creerVisuel(unite);
+            visuel.racine.visible = dansCarte(partieCourante.carte, unite.q, unite.r);
             dessinerBarre(visuel.barre, unite.pv, unite.pvMax);
 
             const anime = positionAnimee(unite, animations, temps);
@@ -991,6 +1008,7 @@ export function creerRendu3D(canvas) {
         placerPool(pools.cibles, etat.cibles || []);
         placerPool(pools.alliees, etat.ciblesAlliees || []);
         placerPool(pools.zone, etat.casesZone || []);
+        placerPool(pools.deploiement, etat.casesDeploiement || []);
         const pulsation = 1 + Math.sin(temps / 200) * 0.05;
         for (const mesh of pools.cibles.meshes) {
             if (mesh.visible) mesh.scale.set(pulsation, pulsation, 1);
@@ -1063,6 +1081,7 @@ export function creerRendu3D(canvas) {
             cibles: compte(pools.cibles),
             alliees: compte(pools.alliees),
             zone: compte(pools.zone),
+            deploiement: compte(pools.deploiement),
             calques: groupeCalques.children.length,
             unites: visuels.size,
         };
