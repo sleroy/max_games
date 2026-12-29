@@ -3,8 +3,8 @@
 # Hook pre-push : bloque le push si le dépôt est cassé (≈ 5 s, Node seul, aucune dépendance).
 #   1. aucune marque de conflit de fusion (<<<<<<< / >>>>>>>) dans les fichiers suivis ;
 #   2. syntaxe de tous les .js / .mjs de games/ (scripts/check-syntax.mjs) ;
-#   3. tests de non-régression du jeu de pêche (games/peche_game/tests/run.mjs) ;
-#   4. build Vite du jeu de pêche (npm run build) : le bundle doit se construire.
+#   3. build Vite du jeu de pêche (npm run build) : le bundle doit se construire.
+# Tests désactivés sur demande : aucune exécution des suites Node dans ce hook.
 # Activé via :  git config core.hooksPath .githooks
 # Contourner (à éviter) :  git push --no-verify
 # ---------------------------------------------------------------------------
@@ -19,7 +19,7 @@ while read -r _local_ref local_sha _remote_ref _remote_sha; do
     fi
 done
 
-echo "🔎 pre-push : conflits, syntaxe, tests, build…"
+echo "🔎 pre-push : conflits, syntaxe, build…"
 
 # 1) Marques de conflit (le script lui-même et ce hook n'en contiennent pas en début de ligne).
 if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . ':!*.md' >/dev/null 2>&1; then
@@ -42,15 +42,7 @@ if ! node scripts/check-syntax.mjs >/tmp/pre-push-syntaxe.log 2>&1; then
 fi
 tail -1 /tmp/pre-push-syntaxe.log
 
-# 3) Tests.
-if ! node games/peche_game/tests/run.mjs >/tmp/pre-push-tests.log 2>&1; then
-    grep -E "ECHEC|ERREUR|^  - " /tmp/pre-push-tests.log | head -20
-    echo "❌ Tests en échec : push annulé (détail : /tmp/pre-push-tests.log)."
-    exit 1
-fi
-grep -E "TOUT OK" /tmp/pre-push-tests.log | tail -1
-
-# 4) Build Vite (installe les dépendances au premier passage).
+# 3) Build Vite (installe les dépendances au premier passage).
 if ! command -v npm >/dev/null 2>&1; then
     echo "⚠  npm introuvable : build Vite ignoré."
 else
