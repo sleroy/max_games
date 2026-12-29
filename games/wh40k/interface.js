@@ -115,7 +115,8 @@ export function htmlCreation(etat) {
                 + echappe(CAPACITES[id].nom) + '</option>';
         }).join('');
         return '<div class="bloc-marine">'
-            + '<div class="bloc-marine-titre">' + roles[i] + '</div>'
+            + '<div class="creation-portrait">' + portraitSvg({ classe: i === 0 ? 'sergent' : (i === 2 ? 'archiviste' : 'spaceMarine') }) + '</div>'
+            + '<div class="bloc-marine-titre"><span>0' + (i + 1) + '</span>' + roles[i] + '</div>'
             + '<label>Nom <input type="text" maxlength="20" data-champ="nom" data-index="' + i + '" value="' + echappe(m.nom) + '"></label>'
             + '<label>Arme <select data-action="arme" data-index="' + i + '">' + armes + '</select></label>'
             + '<label>Capacité <select data-action="capacite" data-index="' + i + '">' + capacites + '</select></label>'
@@ -149,11 +150,14 @@ function resumeStats(marine) {
 
 function ficheMarineCompact(marine) {
     return '<div class="marine-carte">'
+        + '<div class="marine-carte-portrait">' + portraitSvg(marine) + '</div>'
+        + '<div class="marine-carte-contenu">'
         + '<div class="marine-nom">' + echappe(marine.nom) + '</div>'
         + '<div class="marine-grade">' + echappe(CLASSES[marine.classe].nom) + ' · ' + echappe(gradeDe(marine.niveau))
         + ' · ' + echappe(rareteDe(marine.niveau)) + ' · niveau ' + marine.niveau + '</div>'
         + '<div class="marine-stats">' + resumeStats(marine) + '</div>'
         + barreXP(marine)
+        + '</div>'
         + '</div>';
 }
 
@@ -360,9 +364,9 @@ export function htmlArmurerie(sauvegarde, idSelectionne) {
 export function htmlRapport(rapport, mission) {
     if (!rapport.victoire) {
         return '<div class="carte-rapport defaite">'
-            + '<h2>Défaite</h2>'
-            + '<p>L\'escouade est repoussée sur « ' + echappe(mission.nom) + ' ».</p>'
-            + '<p class="note">Aucune perte définitive : on peut retenter la mission quand on veut.</p>'
+            + '<div class="rapport-masthead"><div><span class="rapport-kicker">Mission terminée</span><h2>Défaite</h2></div><span class="rapport-sigle">✕</span></div>'
+            + '<p class="rapport-mission">L\'escouade est repoussée sur « ' + echappe(mission.nom) + ' ».</p>'
+            + '<p class="rapport-note">Aucune perte définitive : on peut retenter la mission quand on veut.</p>'
             + '<div class="actions">'
             + '<button class="btn-accent" data-action="rejouer" data-mission="' + mission.id + '">Retenter ▶</button>'
             + '<button class="btn-fantome" data-action="retour-campagne">Carte de campagne</button>'
@@ -387,12 +391,13 @@ export function htmlRapport(rapport, mission) {
         ? '<button class="btn-accent" data-action="jouer" data-mission="' + rapport.deblocageMission + '">Mission suivante ▶</button>'
         : '';
     return '<div class="carte-rapport">'
-        + '<h2>Victoire</h2>'
-        + '<p class="rapport-mission">' + echappe(mission.nom) + '</p>'
-        + '<p class="rapport-etoiles">' + etoiles(rapport.etoiles) + '</p>'
-        + '<ul class="rapport-xp">' + lignes + '</ul>'
-        + '<p>Butin : ' + (butin.length ? butin.join(', ') : '—') + '</p>'
-        + renfort + deblocage
+        + '<div class="rapport-masthead"><div><span class="rapport-kicker">Mission accomplie</span><h2>Victoire</h2></div><span class="rapport-sigle">V</span></div>'
+        + '<div class="rapport-layout">'
+        + '<section class="rapport-resultat"><p class="rapport-mission">' + echappe(mission.nom) + '</p>'
+        + '<p class="rapport-etoiles">' + etoiles(rapport.etoiles) + '</p></section>'
+        + '<section class="rapport-progression"><h3>Progression</h3><ul class="rapport-xp">' + lignes + '</ul></section>'
+        + '<section class="rapport-butins"><h3>Butin</h3><p>' + (butin.length ? butin.join('<br>') : 'Aucun nouvel objet') + '</p>' + renfort + deblocage + '</section>'
+        + '</div>'
         + '<div class="actions">'
         + suivant
         + '<button class="btn-fantome" data-action="armurerie">Armurerie</button>'
@@ -444,11 +449,20 @@ export function majHud(etat) {
     const elTour = document.getElementById('hud-tour');
     const elObj = document.getElementById('hud-objectif');
     const btnFin = document.getElementById('btn-fin-tour');
+    const btnEffacer = document.getElementById('btn-effacer');
     const fiche = document.getElementById('fiche-unite');
     if (elTour) elTour.textContent = enDeploiement ? 'Déploiement' : 'Tour ' + partie.tour;
-    if (elObj) elObj.textContent = objectif || '';
+    if (elObj) {
+        const ennemis = partie.unites.filter(u => u.equipe === 'ennemi' && u.pv > 0).length;
+        const texteBase = enDeploiement ? String(objectif || '').replace('Déploiement : ', '') : (objectif || '');
+        elObj.textContent = enDeploiement && ennemis > 0
+            ? texteBase + ' · ' + ennemis + (ennemis > 1 ? ' ennemis' : ' ennemi')
+            : texteBase;
+    }
+    if (btnEffacer) btnEffacer.hidden = !enDeploiement;
     if (btnFin) {
         btnFin.textContent = enDeploiement ? 'Commencer le combat ▶' : 'Fin du tour ▶';
+        btnFin.classList.toggle('btn-commencer', enDeploiement);
         btnFin.disabled = enDeploiement
             ? !deploiementComplet(partie)
             : (partie.phase !== 'joueur' || !!partie.resultat);

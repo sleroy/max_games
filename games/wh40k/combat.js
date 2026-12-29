@@ -213,6 +213,16 @@ export function placerAuDeploiement(partie, unite, q, r) {
     return { ok: true };
 }
 
+/** Retire tous les héros du plateau (retour en réserve) — bouton « Effacer ». */
+export function effacerDeploiement(partie) {
+    if (!partie || partie.phase !== 'deploiement') return { ok: false, raison: 'pas en déploiement' };
+    unitesDe(partie, 'joueur').forEach((u, i) => {
+        u.q = -100 - i;
+        u.r = -100 - i;
+    });
+    return { ok: true };
+}
+
 /** Tous les héros de l'équipe sont-ils placés sur le plateau ? */
 export function deploiementComplet(partie) {
     const joueurs = unitesDe(partie, 'joueur');

@@ -78,6 +78,16 @@ export default function scenario(t) {
     t.egal(c1.q, m0.q, 'nouvelle position q');
     t.egal(c1.r, m0.r, 'nouvelle position r');
 
+    // --- Effacer : tous les héros retournent en réserve ---------------------
+    t.vrai(X.placerAuDeploiement(partie, m1, cases[2].q, cases[2].r).ok, 'placement temporaire du 2e héros');
+    r = X.effacerDeploiement(partie);
+    t.vrai(r.ok, 'effacer le déploiement accepté');
+    t.faux(X.estPlacee(partie, m0), 'm0 retourne en réserve');
+    t.faux(X.estPlacee(partie, m1), 'm1 retourne en réserve');
+    t.faux(X.deploiementComplet(partie), 'déploiement incomplet après effacement');
+    t.egal('Déploiement : 0/3 héros placés', X.texteObjectif(partie), 'compteur remis à zéro');
+    t.vrai(X.placerAuDeploiement(partie, m0, c1.q, c1.r).ok, 'on peut replacer un héros après effacement');
+
     // --- Aucune action de combat pendant le déploiement ---------------------
     t.faux(X.deplacerUnite(partie, m1, cases[2].q, cases[2].r).ok, 'pas de déplacement de combat pendant le déploiement');
     t.faux(X.attaquer(partie, m1, X.unitesDe(partie, 'ennemi')[0]).ok, 'pas d\'attaque pendant le déploiement');
@@ -97,6 +107,7 @@ export default function scenario(t) {
     t.egal(1, partie.tour, 'tour 1');
     t.egal('Éliminer les ennemis (2 restants)', X.texteObjectif(partie), 'objectif de combat affiché');
     t.faux(X.placerAuDeploiement(partie, m0, cases[0].q, cases[0].r).ok, 'plus de placement une fois le combat commencé');
+    t.faux(X.effacerDeploiement(partie).ok, 'effacer refusé une fois le combat commencé');
     t.vrai(X.capaciteUtilisable(partie, m0).ok, 'capacité de nouveau utilisable en combat');
     t.vrai(X.porteeUnite(partie, m0).size > 1, 'le héros peut se déplacer en combat');
 

@@ -20,6 +20,7 @@ const modale = document.getElementById('modale');
 const ecranJeu = document.getElementById('ecran-jeu');
 const fiche = document.getElementById('fiche-unite');
 const btnFinTour = document.getElementById('btn-fin-tour');
+const btnEffacer = document.getElementById('btn-effacer');
 const btnMenu = document.getElementById('btn-menu');
 
 // Rendu 3D (three.js local) ; repli automatique sur le rendu canvas 2D si
@@ -593,6 +594,17 @@ async function finDeTour() {
     }, 900);
 }
 
+/** Bouton « Effacer » : retire tous les héros du plateau (retour en réserve). */
+function effacerDeploiement() {
+    const partie = etat.partie;
+    if (!partie || partie.phase !== 'deploiement') return;
+    const res = Combat.effacerDeploiement(partie);
+    if (!res.ok) return;
+    etat.selection = null;
+    jouerSon('clic');
+    rafraichir();
+}
+
 function terminerCombat() {
     const partie = etat.partie;
     if (!partie || !partie.resultat || !etat.sauvegarde) return;
@@ -696,6 +708,7 @@ fiche.addEventListener('click', (evenement) => {
     }
 });
 btnFinTour.addEventListener('click', finDeTour);
+btnEffacer.addEventListener('click', effacerDeploiement);
 btnMenu.addEventListener('click', abandonnerMission);
 window.addEventListener('resize', redimensionner);
 

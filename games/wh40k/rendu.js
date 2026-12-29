@@ -137,16 +137,16 @@ function dessinerSurbrillances(ctx, etat) {
         for (const c0 of etat.casesDeploiement) {
             const c = centreHex(c0.q, c0.r, cadrage);
             traceHex(ctx, c.x, c.y, taille * 0.9);
-            ctx.fillStyle = 'rgba(79,195,247,0.28)';
+            ctx.fillStyle = 'rgba(47,214,142,0.28)';
             ctx.fill();
             ctx.lineWidth = Math.max(1.5, taille * 0.05);
-            ctx.strokeStyle = 'rgba(79,195,247,0.75)';
+            ctx.strokeStyle = 'rgba(47,214,142,0.8)';
             ctx.stroke();
         }
     }
 }
 
-function dessinerUnite(ctx, unite, cadrage, selection, jeuActif) {
+function dessinerUnite(ctx, unite, cadrage, selection, jeuActif, enDeploiement) {
     const { taille } = cadrage;
     const centre = centreHex(unite.q, unite.r, cadrage);
     const rayon = taille * 0.56;
@@ -159,7 +159,7 @@ function dessinerUnite(ctx, unite, cadrage, selection, jeuActif) {
     if (selection === unite) {
         traceHex(ctx, centre.x, centre.y, taille * 0.82);
         ctx.lineWidth = Math.max(2, taille * 0.1);
-        ctx.strokeStyle = COULEURS.joueur;
+        ctx.strokeStyle = enDeploiement ? '#4fd8ff' : COULEURS.joueur;
         ctx.stroke();
     }
 
@@ -308,7 +308,7 @@ export function dessiner(ctx, etat) {
     const jeuActif = partie.phase === 'joueur' && !partie.resultat;
     for (const u of partie.unites) {
         if (u.pv > 0 && dansCarte(partie.carte, u.q, u.r)) {
-            dessinerUnite(ctx, u, cadrage, selection, jeuActif);
+            dessinerUnite(ctx, u, cadrage, selection, jeuActif, partie.phase === 'deploiement');
         }
     }
     dessinerAnimations(ctx, animations, cadrage, temps);

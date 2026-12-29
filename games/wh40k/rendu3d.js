@@ -521,6 +521,7 @@ export function creerRendu3D(canvas) {
     const materiauGravats = new THREE.MeshStandardMaterial({ color: 0x4a5462, roughness: 0.9 });
     const materiauAnneauJoueur = new THREE.MeshBasicMaterial({ color: 0xf2a94b, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
     const materiauAnneauEnnemi = new THREE.MeshBasicMaterial({ color: 0xc4443a, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+    const materiauHalo = new THREE.MeshBasicMaterial({ color: 0x4fd8ff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
 
     // Géométries créées une fois pour toutes
     const geoDalle = new THREE.CylinderGeometry(0.95, 0.99, EPAISSEUR, 6, 1);
@@ -532,17 +533,18 @@ export function creerRendu3D(canvas) {
     const geoAnneauCible = new THREE.RingGeometry(0.66, 0.82, 6);
     const geoDisqueZone = new THREE.RingGeometry(0.74, 0.93, 6);
     const geoAnneauSelection = new THREE.RingGeometry(0.7, 0.88, 6);
+    const geoHaloDeploiement = new THREE.RingGeometry(0.78, 0.98, 6);
     const geoDisqueImpact = new THREE.RingGeometry(0.3, 0.42, 24);
     const geoDisqueZoneEffet = new THREE.RingGeometry(0.55, 1.05, 24);
 
     const GEOMETRIES_PARTAGEES = new Set([
         ...Object.values(GEO), geoDalle, geoBloc, geoRocher, geoGravats, geoTouffe,
-        geoHexCalque, geoAnneauCible, geoDisqueZone, geoAnneauSelection,
+        geoHexCalque, geoAnneauCible, geoDisqueZone, geoAnneauSelection, geoHaloDeploiement,
         geoDisqueImpact, geoDisqueZoneEffet,
     ]);
     const MATERIAUX_PARTAGES = new Set([
         ...MATERIAUX.values(), ...materiauxDalles, materiauRoche, materiauSol,
-        materiauHerbe, materiauGravats, materiauAnneauJoueur, materiauAnneauEnnemi,
+        materiauHerbe, materiauGravats, materiauAnneauJoueur, materiauAnneauEnnemi, materiauHalo,
     ]);
     const TEXTURES_PARTAGEES = new Set([...textesDalles, texteRoche]);
 
@@ -617,7 +619,7 @@ export function creerRendu3D(canvas) {
         cibles: creerPool(geoAnneauCible, new THREE.MeshBasicMaterial({ color: 0xc4443a, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }), 0.045, true),
         alliees: creerPool(geoAnneauCible, new THREE.MeshBasicMaterial({ color: 0x5fb49c, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }), 0.045, true),
         zone: creerPool(geoDisqueZone, new THREE.MeshBasicMaterial({ color: 0x5fb49c, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0.035, true),
-        deploiement: creerPool(geoHexCalque, new THREE.MeshBasicMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.42, depthWrite: false }), 0.028, false),
+        deploiement: creerPool(geoHexCalque, new THREE.MeshBasicMaterial({ color: 0x2fd68e, transparent: true, opacity: 0.42, depthWrite: false }), 0.028, false),
     };
     const anneauSelection = new THREE.Mesh(geoAnneauSelection, new THREE.MeshBasicMaterial({
         color: 0xf2a94b, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false,
@@ -742,6 +744,14 @@ export function creerRendu3D(canvas) {
         anneau.position.y = 0.03;
         anneau.renderOrder = 2;
         racine.add(anneau);
+        // Halo cyan façon Tacticus : visible seulement pendant le déploiement,
+        // sur les héros déjà placés.
+        const halo = new THREE.Mesh(geoHaloDeploiement, materiauHalo);
+        halo.rotation.x = -Math.PI / 2;
+        halo.position.y = 0.04;
+        halo.renderOrder = 3;
+        halo.visible = false;
+        racine.add(halo);
         const barre = creerSpriteBarre();
         barre.position.y = hauteur + 0.3;
         racine.add(barre);
@@ -752,6 +762,8 @@ export function creerRendu3D(canvas) {
             racine,
             modele: construit.modele,
             barre,
+            anneau,
+            halo,
             hauteur,
             phase: hash3(unite.q, unite.r, 3) * Math.PI * 2,
             survol: construit.modele.position.y,
@@ -976,7 +988,11 @@ export function creerRendu3D(canvas) {
                 continue;
             }
             if (!visuel) visuel = creerVisuel(unite);
-            visuel.racine.visible = dansCarte(partieCourante.carte, unite.q, unite.r);
+            const surPlateau = dansCarte(partieCourante.carte, unite.q, unite.r);
+            const enDeploiement = partieCourante.phase === 'deploiement';
+            visuel.racine.visible = surPlateau;
+            visuel.halo.visible = enDeploiement && surPlateau;
+            visuel.anneau.visible = !enDeploiement;
             dessinerBarre(visuel.barre, unite.pv, unite.pvMax);
 
             const anime = positionAnimee(unite, animations, temps);
@@ -1014,6 +1030,7 @@ export function creerRendu3D(canvas) {
             if (mesh.visible) mesh.scale.set(pulsation, pulsation, 1);
         }
         const selection = etat.selection;
+        anneauSelection.material.color.setHex(partieCourante.phase === 'deploiement' ? 0x4fd8ff : 0xf2a94b);
         if (selection && selection.pv > 0) {
             const pos = mondeDepuisCase(repere, selection.q, selection.r);
             anneauSelection.visible = true;
