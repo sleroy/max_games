@@ -15,6 +15,7 @@ import scenario06 from './scenario-06-campagne.mjs';
 import scenario07 from './scenario-07-partie-complete.mjs';
 import scenario08 from './scenario-08-escouade.mjs';
 import scenario09 from './scenario-09-armurerie.mjs';
+import scenario10 from './scenario-10-deploiement.mjs';
 
 const SCENARIOS = [
     ['01 — grille hexagonale', scenario01],
@@ -26,6 +27,7 @@ const SCENARIOS = [
     ['07 — partie complète', scenario07],
     ['08 — création d\'escouade', scenario08],
     ['09 — armurerie et spécialités', scenario09],
+    ['10 — déploiement et effectifs', scenario10],
 ];
 
 console.log('Tests WH40k (games/wh40k)');
@@ -35,7 +37,7 @@ for (const [titre, scenario] of SCENARIOS) {
     harnais.groupe(titre);
     const randomOriginal = Math.random;
     try {
-        Math.random = () => 0;
+        Math.random = () => 0.5;
         await scenario(harnais);
         Math.random = randomOriginal;
     } catch (e) {

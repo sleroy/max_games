@@ -83,6 +83,8 @@ export function statsMarine(marine) {
         perceBonus: tirPrecis ? 10 : 0,
         puissanceCapacite: Math.floor(volonte / 10),
         rechargeBonus: maitrise ? 1 : 0,
+        chanceCritique: 10,
+        multiplicateurCritique: 1.5,
     };
 }
 

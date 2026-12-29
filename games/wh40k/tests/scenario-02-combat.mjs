@@ -37,11 +37,11 @@ export default function scenario(t) {
     let [sergent, alpha, bravo] = X.unitesDe(partie, 'joueur');
     let [necron1, necron2] = X.unitesDe(partie, 'ennemi');
 
-    t.egal(200, sergent.pvMax, 'Sergent : 2 blessures × 100 PV');
-    t.egal(200, alpha.pvMax, 'Space Marine : 2 blessures × 100 PV');
+    t.egal(250, sergent.pvMax, 'Sergent : 2 blessures × 125 PV');
+    t.egal(250, alpha.pvMax, 'Space Marine : 2 blessures × 125 PV');
     t.egal(10, alpha.armure, 'armure énergétique : 10/100');
     t.egal(4, alpha.deplacement, 'déplacement de base (4)');
-    t.egal(100, necron1.pvMax, 'Guerrier nécron : 1 blessure × 100 PV');
+    t.egal(125, necron1.pvMax, 'Guerrier nécron : 1 blessure × 125 PV');
     t.egal(20, necron1.armure, 'armure du Guerrier nécron : 20/100');
 
     const attendu = H.offsetVersAxial(1, 1);
@@ -60,22 +60,32 @@ export default function scenario(t) {
     t.egal('hors de portée', r.raison, 'raison : hors de portée');
 
     // À distance 2 : bolter 1 dégât, perforation 1 contre armure 2
-    necron1.pv = 200;
-    necron1.pvMax = 200;
+    necron1.pv = 250;
+    necron1.pvMax = 250;
     necron1.q = 4; necron1.r = 2;
     const pvAvant = necron1.pv;
     r = X.attaquer(partie, alpha, necron1);
     t.vrai(r.ok, 'tir à distance 2 accepté');
-    t.egal(100, r.degats, 'le bolter inflige 100 PV');
-    t.egal(pvAvant - 100, necron1.pv, 'les PV de la cible baissent de 100');
+    t.egal(130, r.degats, 'le bolter inflige environ 130 PV');
+    t.egal(pvAvant - 130, necron1.pv, 'les PV de la cible baissent de 130');
     t.faux(X.attaquer(partie, alpha, necron1).ok, 'une seule attaque par tour et par unité');
     t.vrai(alpha.aJoue.action, 'l\'action est marquée utilisée');
 
     // Dégâts minimum : 1 même contre une armure énorme
-    const cibleBlindee = { pv: 20, pvMax: 20, armure: 10, effets: [] };
-    t.egal(100, X.degatsAttaque(partie, alpha, cibleBlindee), 'dégâts minimum = 100 PV');
-    const cibleSansArmure = { pv: 20, pvMax: 20, armure: 0, effets: [] };
-    t.egal(100, X.degatsAttaque(partie, alpha, cibleSansArmure), 'bolter sans armure = 100 PV');
+    const cibleBlindee = { pv: 125, pvMax: 125, armure: 10, effets: [], pvParBlessure: 125 };
+    t.egal(125, X.degatsAttaque(partie, alpha, cibleBlindee), 'dégâts minimum = 125 PV');
+    const cibleSansArmure = { pv: 125, pvMax: 125, armure: 0, effets: [], pvParBlessure: 125 };
+    t.egal(125, X.degatsAttaque(partie, alpha, cibleSansArmure), 'bolter sans armure = 125 PV');
+
+    // Variabilité : ±15 % des PV, arrondie à 10 PV.
+    const cibleVariable = { pv: 500, pvMax: 500, armure: 0, effets: [], pvParBlessure: 100 };
+    alpha.chanceCritique = 0;
+    t.egal(90, X.degatsAttaque(partie, alpha, cibleVariable, { aleatoire: true, rng: () => 0 }), 'variation basse = 90 PV');
+    t.egal(110, X.degatsAttaque(partie, alpha, cibleVariable, { aleatoire: true, rng: () => 1 }), 'variation haute = 110 PV');
+    alpha.chanceCritique = 10;
+    const critique = X.detailsDegatsAttaque(partie, alpha, cibleVariable, { aleatoire: true, rng: () => 0 });
+    t.vrai(critique.critique, 'un résultat aléatoire de 0 déclenche un coup critique');
+    t.egal(130, critique.degats, 'coup critique : dégâts de base augmentés à 1,5');
 
     // --- Déplacement --------------------------------------------------------
     // bravo est en [1,3] -> axial (0,3). Case [2,3] -> axial (1,3).

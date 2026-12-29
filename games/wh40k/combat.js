@@ -51,6 +51,8 @@ export function creerUniteJoueur(marine, stats, position, index) {
         deplacement: stats.deplacement,
         bonusMelee: stats.bonusMelee,
         bonusDistance: stats.bonusDistance,
+        chanceCritique: stats.chanceCritique,
+        multiplicateurCritique: stats.multiplicateurCritique,
         puissanceCapacite: stats.puissanceCapacite,
         arme,
         capacite: capBase ? {
@@ -96,6 +98,8 @@ export function creerUniteEnnemi(type, position, index) {
         deplacement: def.deplacement,
         bonusMelee: 0,
         bonusDistance: 0,
+        chanceCritique: 10,
+        multiplicateurCritique: 1.5,
         puissanceCapacite: 0,
         arme: {
             nom: def.arme.nom, type: def.arme.type,
@@ -297,7 +301,7 @@ export function deplacerUnite(partie, unite, q, r) {
  *   dégâts = max(1, dégâtsArme + bonus carac + bonus effets − armure restante)
  * puis réduction éventuelle (bouclier : −50 %).
  */
-export function degatsAttaque(partie, attaquant, cible, options) {
+export function detailsDegatsAttaque(partie, attaquant, cible, options) {
     const o = options || {};
     const arme = attaquant.arme;
     const multiplicateur = o.multiplicateur != null ? o.multiplicateur : 1;
@@ -321,16 +325,31 @@ export function degatsAttaque(partie, attaquant, cible, options) {
     for (const e of cible.effets) {
         if (e.reduction) degats = Math.max(1, Math.ceil(degats * (1 - e.reduction)));
     }
-    const pvParBlessure = cible.pvParBlessure || 100;
-    return degats * pvParBlessure;
+    const pvParBlessure = cible.pvParBlessure || 125;
+    let pv = degats * pvParBlessure;
+    let critique = false;
+    if (o.aleatoire) {
+        const rng = o.rng || partie?.rng || Math.random;
+        const chanceCritique = attaquant.chanceCritique ?? 10;
+        critique = rng() * 100 < chanceCritique;
+        let facteur = 0.85 + rng() * 0.30;
+        if (critique) facteur *= attaquant.multiplicateurCritique || 1.5;
+        pv = Math.max(10, Math.round(pv * facteur / 10) * 10);
+    }
+    return { degats: pv, critique };
+}
+
+/** Compatibilité : renvoie uniquement les dégâts calculés. */
+export function degatsAttaque(partie, attaquant, cible, options) {
+    return detailsDegatsAttaque(partie, attaquant, cible, options).degats;
 }
 
 /** Applique des dégâts à une cible (PV jamais négatifs) et trace un événement. */
-export function appliquerDegats(partie, cible, degats) {
+export function appliquerDegats(partie, cible, degats, critique) {
     const avant = cible.pv;
     cible.pv = Math.max(0, cible.pv - degats);
     const mort = cible.pv === 0;
-    const evt = { type: 'degats', cible, valeur: avant - cible.pv, q: cible.q, r: cible.r, mort };
+    const evt = { type: 'degats', cible, valeur: avant - cible.pv, q: cible.q, r: cible.r, mort, critique: !!critique };
     partie.evenements.push(evt);
     if (mort) partie.evenements.push({ type: 'mort', unite: cible, q: cible.q, r: cible.r });
     // Toute mort peut mettre fin à la partie (victoire ou défaite).
@@ -351,14 +370,19 @@ export function attaquer(partie, attaquant, cible, options) {
     if (d < attaquant.arme.porteeMin || d > attaquant.arme.porteeMax) {
         return { ok: false, raison: 'hors de portée' };
     }
-    const degats = degatsAttaque(partie, attaquant, cible, o);
+    const attaque = detailsDegatsAttaque(partie, attaquant, cible, {
+        ...o,
+        aleatoire: o.aleatoire !== false,
+    });
+    const degats = attaque.degats;
     partie.evenements.push({
         type: 'tir',
         de: { q: attaquant.q, r: attaquant.r },
         vers: { q: cible.q, r: cible.r },
         equipe: attaquant.equipe,
+        critique: attaque.critique,
     });
-    appliquerDegats(partie, cible, degats);
+    appliquerDegats(partie, cible, degats, attaque.critique);
     if (attaquant.arme.surchauffe && attaquant.pv > 1) {
         const perte = Math.min(attaquant.arme.surchauffe, attaquant.pv - 1);
         attaquant.pv -= perte;
@@ -369,7 +393,7 @@ export function attaquer(partie, attaquant, cible, options) {
     }
     if (!o.capacite) attaquant.aJoue.action = true;
     verifierFin(partie);
-    return { ok: true, degats, mort: cible.pv === 0 };
+    return { ok: true, degats, mort: cible.pv === 0, critique: attaque.critique };
 }
 
 // ---------------------------------------------------------------------------
@@ -532,7 +556,10 @@ export function utiliserCapacite(partie, lanceur, cible) {
             for (const e of t.effets) {
                 if (e.reduction) degats = Math.max(1, Math.ceil(degats * (1 - e.reduction)));
             }
-            degats *= t.pvParBlessure || 100;
+            degats *= t.pvParBlessure || 125;
+            const rng = partie.rng || Math.random;
+            const facteur = 0.85 + rng() * 0.30;
+            degats = Math.max(10, Math.round(degats * facteur / 10) * 10);
             appliquerDegats(partie, t, degats);
         }
         finCapacite(lanceur);
