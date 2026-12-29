@@ -353,21 +353,24 @@ Suivi des idées : `idées.md` à la racine (ignoré par git, ne pas modifier sa
 |---|---|
 | `script.js` | orchestrateur : écrans, boucle de rendu, clics canvas, tour de l'IA |
 | `hex.js` | grille hexagonale (axial + offset), BFS de portée, pixels |
-| `donnees.js` | toutes les données : capacités, armes, armures, ennemis, 5 missions |
-| `combat.js` | règles : tours, déplacement, dégâts, capacités, vagues, victoire |
+| `donnees.js` | toutes les données : capacités, armes, armures, ennemis, 5 missions (**effectif `participants` + zone `deploiement` par mission**) |
+| `combat.js` | règles : **déploiement** (placer / vérifier / commencer), tours, déplacement, dégâts, capacités, vagues, victoire |
 | `ia.js` | IA ennemie (évaluation case × cible, PRNG seedé) |
 | `progression.js` | XP, niveaux, caractéristiques, compétences/spécialités |
 | `armurerie.js` | équipement (armes, armures, capacités) et butin |
-| `campagne.js` | escouade, rapport de mission, déblocages, sauvegarde localStorage |
-| `rendu3d.js` | **rendu three.js** : terrain hexagonal en relief, personnages low-poly procéduraux, décors, lumières/ombres, effets (repli automatique sur `rendu.js` si WebGL absent) |
+| `campagne.js` | escouade + réserve, **choix des participants**, rapport de mission, déblocages, sauvegarde localStorage |
+| `rendu3d.js` | **rendu three.js** : terrain hexagonal en relief, personnages low-poly procéduraux, décors, lumières/ombres, effets, calques de déploiement (repli automatique sur `rendu.js` si WebGL absent) |
 | `rendu.js` | rendu canvas 2D de secours : hex, unités, surbrillances, animations |
 | `assets/three.module.js` | three.js r160 local (MIT), voir `assets/CREDITS.txt` |
-| `interface.js` | écrans HTML : accueil, création, campagne, armurerie, rapport, HUD |
+| `interface.js` | écrans HTML : accueil, création, campagne, **préparation (choix des héros)**, armurerie, rapport, HUD |
 | `sound.js` | sons synthétisés Web Audio |
-| `tests/` | harnais + `scenario-01` à `scenario-09` (`node games/wh40k/tests/run.mjs`) |
+| `tests/` | harnais + `scenario-01` à `scenario-10` (`node games/wh40k/tests/run.mjs`) |
 
 Règles du jeu (à ne pas casser) : **aucune monnaie ni boutique** ; 1 Sergent + 2 Space
-Marines au départ ; XP et niveaux 1→10 ; le butin de mission débloque l'équipement.
+Marines au départ ; XP et niveaux 1→10 ; le butin de mission débloque l'équipement ;
+**effectifs variables selon la mission (3, 3, 3, 4, 4 héros)** ; **déploiement obligatoire
+avant chaque combat** : on choisit les héros participants, puis chacun est placé sur une
+case cyan de la zone de déploiement avant de lancer le tour 1.
 
 ### 🧰 Skills, steering et hooks
 

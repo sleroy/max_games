@@ -33,11 +33,14 @@ const etat = {
     slot: 1,
     sauvegarde: null,
     creation: null,
+    preparation: null,
+    participants: [],
     herosSelectionne: null,
     partie: null,
     selection: null,
     modeCapacite: false,
     casesAtteignables: null,
+    casesDeploiement: [],
     cibles: [],
     ciblesAlliees: [],
     casesZone: [],
@@ -161,7 +164,7 @@ function afficherCampagne() {
         return;
     }
     afficherModale(Interface.htmlCampagne(etat.sauvegarde), {
-        jouer: (data) => demarrerMission(Number(data.mission)),
+        jouer: (data) => ouvrirPreparation(Number(data.mission)),
         armurerie: () => {
             etat.herosSelectionne = null;
             afficherArmurerie();
@@ -270,19 +273,74 @@ function redimensionner() {
     etat.cadrage = Rendu.calculerCadrage(largeur, hauteur, etat.partie.carte);
 }
 
-function demarrerMission(idMission) {
+/** Étape 1 avant une mission : choisir les héros qui y participent. */
+function ouvrirPreparation(idMission) {
     const mission = Campagne.missionParId(idMission);
     if (!mission || !etat.sauvegarde) return;
+    etat.ecran = 'preparation';
+    etat.partie = null;
+    etat.selection = null;
+    ecranJeu.hidden = true;
+    const participants = Campagne.participantsMission(mission);
+    const selection = Campagne.selectionParDefaut(etat.sauvegarde, participants);
+    etat.preparation = { missionId: idMission, selection };
+    afficherPreparation();
+}
+
+function afficherPreparation() {
+    if (!etat.preparation || !etat.sauvegarde) {
+        afficherCampagne();
+        return;
+    }
+    const mission = Campagne.missionParId(etat.preparation.missionId);
+    if (!mission) {
+        afficherCampagne();
+        return;
+    }
+    const participants = Campagne.participantsMission(mission);
+    afficherModale(Interface.htmlPreparation(etat.sauvegarde, mission, etat.preparation.selection), {
+        'choisir-participant': (data, valeur, element) => {
+            const id = data.marine;
+            const selection = etat.preparation.selection;
+            const i = selection.indexOf(id);
+            if (element && element.checked) {
+                if (i < 0 && selection.length < participants) selection.push(id);
+            } else if (i >= 0) {
+                selection.splice(i, 1);
+            }
+            afficherPreparation();
+        },
+        'lancer-deploiement': () => {
+            if (Campagne.validerSelection(etat.sauvegarde, etat.preparation.selection, participants)) {
+                demarrerDeploiement();
+            }
+        },
+        'retour-campagne': () => afficherCampagne(),
+    });
+}
+
+/** Étape 2 : placer les héros choisis sur la carte (phase de déploiement). */
+function demarrerDeploiement() {
+    if (!etat.preparation || !etat.sauvegarde) return;
+    const mission = Campagne.missionParId(etat.preparation.missionId);
+    if (!mission) return;
+    const participants = Campagne.participantsMission(mission);
+    const heros = Campagne.herosDisponibles(etat.sauvegarde)
+        .filter(m => etat.preparation.selection.includes(m.id));
+    if (heros.length !== participants) return;
+
     jetonCombat++;
-    etat.partie = Combat.creerPartie(mission, etat.sauvegarde.escouade);
+    etat.participants = heros.map(m => m.id);
+    etat.partie = Combat.creerPartieDeploiement(mission, heros);
     alea = IA.prng(((Date.now() & 0xffff) ^ (mission.id * 7919)) >>> 0);
-    etat.ecran = 'combat';
+    etat.ecran = 'deploiement';
     etat.selection = null;
     etat.modeCapacite = false;
     etat.casesAtteignables = null;
     etat.cibles = [];
     etat.ciblesAlliees = [];
     etat.casesZone = [];
+    etat.casesDeploiement = Combat.casesDeploiement(etat.partie);
     etat.animations = [];
     etat.phaseEnnemiEnCours = false;
     cacherModale();
@@ -291,8 +349,10 @@ function demarrerMission(idMission) {
     if (rendu3d) rendu3d.definirPartie(etat.partie);
     redimensionner();
     rafraichir();
-    Interface.afficherBanniere('Tour 1 — à vous');
-    setTimeout(() => Interface.afficherBanniere(''), 900);
+    Interface.afficherBanniere('Déploiement — placez vos héros');
+    setTimeout(() => {
+        if (etat.ecran === 'deploiement' && etat.partie) Interface.afficherBanniere('');
+    }, 1500);
 }
 
 function viderEvenements() {
@@ -317,7 +377,9 @@ function rafraichir() {
     etat.ciblesAlliees = [];
     etat.casesZone = [];
 
-    if (selection && selection.pv > 0 && partie.phase === 'joueur' && !partie.resultat) {
+    if (partie.phase === 'deploiement') {
+        etat.casesDeploiement = Combat.casesDeploiement(partie);
+    } else if (selection && selection.pv > 0 && partie.phase === 'joueur' && !partie.resultat) {
         if (etat.modeCapacite && selection.capacite) {
             const cibles = Combat.ciblesCapacite(partie, selection);
             if (selection.capacite.effet.type === 'zone') {
@@ -345,9 +407,8 @@ function rafraichir() {
 }
 
 function surClicCanvas(evenement) {
-    if (!etat.partie || etat.ecran !== 'combat') return;
+    if (!etat.partie || (etat.ecran !== 'combat' && etat.ecran !== 'deploiement')) return;
     const partie = etat.partie;
-    if (partie.resultat || partie.phase !== 'joueur' || etat.phaseEnnemiEnCours) return;
     const rect = canvas.getBoundingClientRect();
     const x = evenement.clientX - rect.left;
     const y = evenement.clientY - rect.top;
@@ -358,6 +419,25 @@ function surClicCanvas(evenement) {
     const unite = Combat.uniteEn(partie, caseClic.q, caseClic.r);
     const selection = etat.selection;
     const cleCase = cle(caseClic.q, caseClic.r);
+
+    // Phase de déploiement : sélectionner un héros ou le placer sur une case
+    if (partie.phase === 'deploiement') {
+        if (unite && unite.equipe === 'joueur') {
+            etat.selection = unite;
+            jouerSon('clic');
+            rafraichir();
+            return;
+        }
+        if (!selection || selection.equipe !== 'joueur') return;
+        const res = Combat.placerAuDeploiement(partie, selection, caseClic.q, caseClic.r);
+        if (res.ok) {
+            jouerSon('clic');
+            rafraichir();
+        }
+        return;
+    }
+
+    if (partie.resultat || partie.phase !== 'joueur' || etat.phaseEnnemiEnCours) return;
 
     // 1) Mode capacité : on attend une cible
     if (etat.modeCapacite && selection && selection.pv > 0 && selection.capacite) {
@@ -452,7 +532,27 @@ function verifierFinCombat() {
 
 async function finDeTour() {
     const partie = etat.partie;
-    if (!partie || partie.phase !== 'joueur' || partie.resultat || etat.phaseEnnemiEnCours) return;
+    if (!partie || etat.phaseEnnemiEnCours) return;
+
+    // Fin du déploiement : le combat commence (tour 1, phase du joueur)
+    if (partie.phase === 'deploiement') {
+        const res = Combat.commencerCombat(partie);
+        if (!res.ok) return;
+        etat.ecran = 'combat';
+        etat.casesDeploiement = [];
+        etat.selection = null;
+        etat.modeCapacite = false;
+        viderEvenements();
+        rafraichir();
+        Interface.afficherBanniere('Tour 1 — à vous');
+        jouerSon('tour');
+        setTimeout(() => {
+            if (etat.partie === partie) Interface.afficherBanniere('');
+        }, 900);
+        return;
+    }
+
+    if (partie.phase !== 'joueur' || partie.resultat) return;
     etat.selection = null;
     etat.modeCapacite = false;
     Combat.finDeTourJoueur(partie);
@@ -502,15 +602,16 @@ function terminerCombat() {
     etat.modeCapacite = false;
     Interface.afficherBanniere('');
     const mission = partie.mission;
-    const rapport = Campagne.appliquerRapport(etat.sauvegarde, mission, partie.resultat);
+    const rapport = Campagne.appliquerRapport(etat.sauvegarde, mission, partie.resultat, etat.participants);
     sauvegarder();
     jouerSon(rapport.victoire ? 'victoire' : 'defaite');
     etat.partie = null;
+    etat.participants = [];
     ecranJeu.hidden = true;
     etat.ecran = 'rapport';
     afficherModale(Interface.htmlRapport(rapport, mission), {
-        rejouer: (data) => demarrerMission(Number(data.mission)),
-        jouer: (data) => demarrerMission(Number(data.mission)),
+        rejouer: (data) => ouvrirPreparation(Number(data.mission)),
+        jouer: (data) => ouvrirPreparation(Number(data.mission)),
         armurerie: () => {
             etat.herosSelectionne = null;
             afficherArmurerie();
@@ -521,10 +622,16 @@ function terminerCombat() {
 
 function abandonnerMission() {
     if (!etat.partie) return;
-    if (!window.confirm('Abandonner la mission et revenir à la campagne ?')) return;
+    const enDeploiement = etat.partie.phase === 'deploiement';
+    const message = enDeploiement
+        ? 'Annuler le déploiement et revenir à la campagne ?'
+        : 'Abandonner la mission et revenir à la campagne ?';
+    if (!window.confirm(message)) return;
     jetonCombat++;
     etat.partie = null;
     etat.selection = null;
+    etat.casesDeploiement = [];
+    etat.participants = [];
     etat.phaseEnnemiEnCours = false;
     Interface.afficherBanniere('');
     ecranJeu.hidden = true;
@@ -533,7 +640,7 @@ function abandonnerMission() {
 
 function boucle() {
     requestAnimationFrame(boucle);
-    if (etat.ecran !== 'combat' || !etat.partie) return;
+    if ((etat.ecran !== 'combat' && etat.ecran !== 'deploiement') || !etat.partie) return;
     if (!rendu3d && !etat.cadrage) return;
     const maintenant = performance.now();
     if (etat.animations.length) {
@@ -551,6 +658,7 @@ function boucle() {
         cadrage: etat.cadrage,
         selection: etat.selection,
         casesAtteignables: etat.casesAtteignables,
+        casesDeploiement: etat.casesDeploiement,
         cibles: etat.cibles,
         ciblesAlliees: etat.ciblesAlliees,
         casesZone: etat.casesZone,

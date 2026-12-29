@@ -51,7 +51,7 @@ export default function scenario(t) {
     let res = X.utiliserCapacite(partie, sergent, alpha);
     t.vrai(res.ok, 'Ordre de bataille utilisable sur un allié à portée');
     t.egal(2, alpha.effets.find(e => e.id === 'bonusDegats').bonusDegats, 'bonus de +2 dégâts posé');
-    t.egal(100, X.degatsAttaque(partie, alpha, necron1), 'bolter avec bonus : 100 PV');
+    t.egal(125, X.degatsAttaque(partie, alpha, necron1), 'bolter avec bonus : 125 PV');
     t.vrai(sergent.aJoue.action, 'l\'action du lanceur est consommée');
     mancheSuivante(partie);
     t.egal(0, alpha.effets.length, 'le bonus s\'arrête à la fin du tour (durée 1)');
@@ -73,7 +73,7 @@ export default function scenario(t) {
     alpha.q = 2; alpha.r = 2; necron1.q = 4; necron1.r = 2;
     res = X.utiliserCapacite(partie, alpha, necron1);
     t.vrai(res.ok, 'Tir concentré accepté');
-    t.egal(100, res.degats, 'Tir concentré : 100 PV');
+    t.egal(130, res.degats, 'Tir concentré : environ 130 PV');
     t.vrai(alpha.aJoue.action, 'Tir concentré consomme l\'action');
     res = X.utiliserCapacite(partie, alpha, necron1);
     t.faux(res.ok, 'impossible de rejouer la capacité dans le même tour');
@@ -88,7 +88,7 @@ export default function scenario(t) {
     res = X.utiliserCapacite(partie, sergent, necron1);
     t.vrai(res.ok, 'Charge acceptée');
     t.egal(1, distance(sergent, necron1), 'après la charge, le marine est au contact');
-    t.egal(300, res.degats, 'Charge : épée tronçonneuse adaptée à 300 PV');
+    t.egal(380, res.degats, 'Charge : épée tronçonneuse adaptée à environ 380 PV');
     t.vrai(sergent.aJoue.deplacement && sergent.aJoue.action, 'la charge consomme déplacement et action');
 
     // Charge impossible si l'unité a déjà utilisé son déplacement
@@ -105,12 +105,12 @@ export default function scenario(t) {
     [sergent] = X.unitesDe(partie, 'joueur');
     [necron1] = X.unitesDe(partie, 'ennemi');
     sergent.q = 3; sergent.r = 2; necron1.q = 4; necron1.r = 2;
-    t.egal(100, X.degatsAttaque(partie, necron1, sergent), 'sans bouclier : fusil nécron 100 PV');
+    t.egal(125, X.degatsAttaque(partie, necron1, sergent), 'sans bouclier : fusil nécron 125 PV');
     res = X.utiliserCapacite(partie, sergent, sergent);
     t.vrai(res.ok, 'Bouclier accepté');
-    t.egal(100, X.degatsAttaque(partie, necron1, sergent), 'avec bouclier : minimum 100 PV');
+    t.egal(125, X.degatsAttaque(partie, necron1, sergent), 'avec bouclier : minimum 125 PV');
     mancheSuivante(partie);
-    t.egal(100, X.degatsAttaque(partie, necron1, sergent), 'le bouclier retombe après la manche');
+    t.egal(125, X.degatsAttaque(partie, necron1, sergent), 'le bouclier retombe après la manche');
 
     // --- Narthecium : soin de 8 PV (+ Volonté), plafonné aux PV max --------
     partie = partieTest(['narthecium', 'narthecium', 'narthecium']);
@@ -130,22 +130,22 @@ export default function scenario(t) {
     sergent.aJoue.action = false;
     sergent.capacite.rechargeRestante = 0;
     X.utiliserCapacite(partie, sergent, alpha);
-    t.egal(200, alpha.pv, 'le soin ne dépasse jamais les PV max');
-    t.egal(200, alpha.pvMax, 'PV max inchangés');
+    t.egal(250, alpha.pv, 'le soin ne dépasse jamais les PV max');
+    t.egal(250, alpha.pvMax, 'PV max inchangés');
 
     // --- Réarmement : +2 armure pendant 2 tours ----------------------------
     partie = partieTest(['rearmement', 'rearmement', 'rearmement']);
     [sergent, alpha] = X.unitesDe(partie, 'joueur');
     [necron1] = X.unitesDe(partie, 'ennemi');
     necron1.q = 1; necron1.r = 1; sergent.q = 1; sergent.r = 2; alpha.q = 1; alpha.r = 3;
-    t.egal(100, X.degatsAttaque(partie, necron1, alpha), 'sans Réarmement : 100 PV');
+    t.egal(125, X.degatsAttaque(partie, necron1, alpha), 'sans Réarmement : 125 PV');
     res = X.utiliserCapacite(partie, sergent, alpha);
     t.vrai(res.ok, 'Réarmement accepté');
-    t.egal(100, X.degatsAttaque(partie, necron1, alpha), 'avec +20 armure : minimum 100 PV');
+    t.egal(125, X.degatsAttaque(partie, necron1, alpha), 'avec +20 armure : minimum 125 PV');
     mancheSuivante(partie);
-    t.egal(100, X.degatsAttaque(partie, necron1, alpha), 'toujours actif après 1 manche (durée 2)');
+    t.egal(125, X.degatsAttaque(partie, necron1, alpha), 'toujours actif après 1 manche (durée 2)');
     mancheSuivante(partie);
-    t.egal(100, X.degatsAttaque(partie, necron1, alpha), 'retombé après 2 manches');
+    t.egal(125, X.degatsAttaque(partie, necron1, alpha), 'retombé après 2 manches');
 
     // --- Zèle du Chapelain : +2 dégâts aux alliés à 2 hex ------------------
     partie = partieTest(['zele', 'zele', 'zele']);
@@ -191,7 +191,7 @@ export default function scenario(t) {
     alpha.q = 2; alpha.r = 2; necron1.q = 4; necron1.r = 2;
     res = X.utiliserCapacite(partie, alpha, necron1);
     t.vrai(res.ok, 'Frappe chirurgicale acceptée');
-    t.egal(100, res.degats, 'l\'armure est ignorée : le bolter inflige 100 PV');
+    t.egal(130, res.degats, 'l\'armure est ignorée : le bolter inflige environ 130 PV');
 
     // --- Recharges : 2 tours d'attente pour une capacité à recharge 2 ------
     partie = partieTest(['tirConcentre', 'tirConcentre', 'tirConcentre']);

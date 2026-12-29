@@ -21,7 +21,8 @@ export default function scenario(t) {
         const carte = mission.carte;
         const dans = ([col, ligne]) => col >= 0 && ligne >= 0 && col < carte.largeur && ligne < carte.hauteur;
         const positions = [];
-        t.egal(3, mission.deploiement.length, 'mission ' + mission.id + ' : 3 positions de déploiement');
+        const nbParticipants = mission.participants || 3;
+        t.vrai(mission.deploiement.length >= nbParticipants, 'mission ' + mission.id + ' : zone de déploiement assez grande pour ' + nbParticipants + ' héros');
         for (const p of mission.deploiement) positions.push(p);
         for (const p of mission.obstacles) positions.push(p);
         for (const e of mission.ennemis) {

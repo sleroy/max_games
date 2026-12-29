@@ -13,7 +13,7 @@ import {
     competenceDisponible, specialiteDisponible, maitriseDisponible,
 } from './progression.js';
 import { NB_MISSIONS, resultatMission } from './campagne.js';
-import { capaciteUtilisable } from './combat.js';
+import { capaciteUtilisable, deploiementComplet, estPlacee } from './combat.js';
 import { armesDebloquees, armuresDebloquees } from './armurerie.js';
 
 /** Échappe le HTML (noms choisis par le joueur). */
@@ -165,7 +165,8 @@ export function htmlCampagne(sauvegarde) {
         const debloquee = m.id <= sauvegarde.campagne.missionActuelle;
         const terminee = !!(res && res.terminee);
         const objectif = m.objectif.type === 'survivre' ? 'Tenir ' + m.objectif.tours + ' tours' : 'Éliminer les ennemis';
-        const details = objectif + ' · ' + m.xp + ' XP' + (m.renfort ? ' · renfort' : '');
+        const nbHeros = m.participants || 3;
+        const details = nbHeros + ' héros · ' + objectif + ' · ' + m.xp + ' XP' + (m.renfort ? ' · renfort' : '');
         let classe = 'verrouillee';
         let etiquette = '🔒';
         let bouton = '';
@@ -210,6 +211,40 @@ export function htmlCampagne(sauvegarde) {
         + '<div class="escouade">' + actifs + '</div>'
         + reserve
         + '</div>';
+}
+
+// ---------------------------------------------------------------------------
+// Préparation d'une mission : choix des héros qui participent
+// ---------------------------------------------------------------------------
+export function htmlPreparation(sauvegarde, mission, selection) {
+    const heros = [...sauvegarde.escouade, ...sauvegarde.roster];
+    const participants = mission.participants || 3;
+    const choisis = selection.length;
+    const cartes = heros.map(m => {
+        const coche = selection.includes(m.id);
+        const bloque = choisis >= participants && !coche;
+        return '<label class="heros-choix' + (coche ? ' choisi' : '') + (bloque ? ' bloque' : '') + '">'
+            + '<input type="checkbox" data-action="choisir-participant" data-marine="' + echappe(m.id) + '"'
+            + (coche ? ' checked' : '') + (bloque ? ' disabled' : '') + '>'
+            + portraitSvg(m)
+            + '<span class="heros-infos">'
+            + '<span class="carte-nom">' + echappe(m.nom) + '</span>'
+            + '<span class="marine-grade">' + echappe(CLASSES[m.classe].nom) + ' · ' + echappe(gradeDe(m.niveau)) + ' · niveau ' + m.niveau + '</span>'
+            + '<span class="marine-stats">' + resumeStats(m) + '</span>'
+            + '</span></label>';
+    }).join('');
+    const objectif = mission.objectif.type === 'survivre' ? 'Tenir ' + mission.objectif.tours + ' tours' : 'Éliminer les ennemis';
+    return '<div class="carte-preparation">'
+        + '<h2>Préparer la mission <span class="etiquette">' + echappe(mission.nom) + '</span></h2>'
+        + '<p class="sous-titre2">' + objectif + ' · ' + mission.xp + ' XP' + (mission.renfort ? ' · renfort à la victoire' : '') + '</p>'
+        + '<p class="preparation-compteur">Choisissez les <strong>' + participants + '</strong> héros qui partent au combat '
+        + '<span class="etiquette">' + choisis + ' / ' + participants + ' sélectionné' + (choisis > 1 ? 's' : '') + '</span></p>'
+        + '<div class="heros-choix-liste">' + cartes + '</div>'
+        + '<p class="note">Ensuite, vous placerez chaque héros sur une case en surbrillance avant de commencer le combat.</p>'
+        + '<div class="actions">'
+        + '<button class="btn-accent" data-action="lancer-deploiement"' + (choisis === participants ? '' : ' disabled') + '>Déployer ▶</button>'
+        + '<button class="btn-fantome" data-action="retour-campagne">Retour</button>'
+        + '</div></div>';
 }
 
 // ---------------------------------------------------------------------------
@@ -287,21 +322,35 @@ export function htmlArmurerie(sauvegarde, idSelectionne) {
         + '<div class="actions"><button class="btn-accent" data-action="retour-campagne">Retour à la campagne</button></div></div>'
         + '<div class="onglets">' + onglets + '</div>'
         + '<div class="fiche-marine">'
-        + '<div class="fiche-entete"><div class="marine-nom">' + echappe(choisi.nom) + '</div>'
-        + '<div class="marine-grade">' + echappe(CLASSES[choisi.classe].nom) + ' · ' + echappe(gradeDe(choisi.niveau))
-        + ' · ' + echappe(rareteDe(choisi.niveau))
-        + ' · niveau ' + choisi.niveau + (choisi.niveau >= NIVEAU_MAX ? ' (max)' : '') + '</div>' + barreXP(choisi) + '</div>'
-        + '<p class="points">Points de caractéristique à répartir : <strong>' + choisi.points + '</strong></p>'
-        + '<div class="caracs">' + caracs + '</div>'
+        + '<div class="armurerie-grille">'
+        + '<aside class="dossier-heros">'
+        + '<div class="dossier-portrait">' + portraitSvg(choisi) + '</div>'
+        + '<div class="marine-nom">' + echappe(choisi.nom) + '</div>'
+        + '<div class="marine-grade">' + echappe(CLASSES[choisi.classe].nom) + ' · ' + echappe(gradeDe(choisi.niveau)) + '</div>'
+        + '<div class="rarete-hero">' + echappe(rareteDe(choisi.niveau)) + '</div>'
+        + '<div class="niveau-hero">Niveau <strong>' + choisi.niveau + '</strong>' + (choisi.niveau >= NIVEAU_MAX ? ' · maximum' : '') + '</div>'
+        + barreXP(choisi)
         + '<p class="stats-calculees">' + resumeStats(choisi) + '</p>'
-        + '<h3>Compétence</h3>' + competence
-        + '<h3>Spécialité</h3>' + specialite
-        + '<h3>Maîtrise</h3>' + maitrise
+        + '</aside>'
+        + '<section class="progression-principale">'
+        + '<div class="points-ligne"><span>Points disponibles</span><strong>' + choisi.points + '</strong></div>'
+        + '<div class="caracs">' + caracs + '</div>'
+        + '</section>'
+        + '</div>'
+        + '<div class="progression-sections">'
+        + '<section><h3>Compétence</h3>' + competence + '</section>'
+        + '<section><h3>Spécialité</h3>' + specialite + '</section>'
+        + '<section><h3>Maîtrise</h3>' + maitrise + '</section>'
+        + '</div>'
+        + '<section class="equipement-bloc">'
         + '<h3>Équipement</h3>'
-        + '<label>Arme <select data-action="equiper-arme">' + optionsArme + '</select></label>'
-        + '<label>Armure <select data-action="equiper-armure">' + optionsArmure + '</select></label>'
-        + '<label>Capacité <select data-action="equiper-capacite">' + optionsCapacite + '</select></label>'
-        + '<p class="note">Capacité : ' + echappe(capacite.description) + ' (recharge ' + capacite.recharge + ' tours).</p>'
+        + '<div class="equipements">'
+        + '<label><span>Arme</span><select data-action="equiper-arme">' + optionsArme + '</select></label>'
+        + '<label><span>Armure</span><select data-action="equiper-armure">' + optionsArmure + '</select></label>'
+        + '<label><span>Capacité</span><select data-action="equiper-capacite">' + optionsCapacite + '</select></label>'
+        + '</div>'
+        + '<p class="note">Capacité active : ' + echappe(capacite.description) + ' — recharge ' + capacite.recharge + ' tours.</p>'
+        + '</section>'
         + '</div></div>';
 }
 
@@ -369,40 +418,64 @@ function portraitSvg(unite) {
 }
 
 /** Carte de héros (façon Tacticus) : portrait, nom, barre de PV, capacité. */
-function carteHeros(unite, selection) {
+function carteHeros(unite, selection, enDeploiement, placee) {
     const ratio = unite.pvMax > 0 ? Math.max(0, Math.min(1, unite.pv / unite.pvMax)) : 0;
     const classes = ['carte-heros'];
     if (selection === unite) classes.push('selectionnee');
-    if (unite.aJoue.action && unite.aJoue.deplacement) classes.push('epuisee');
+    if (enDeploiement) classes.push(placee ? 'placee' : 'a-placer');
+    else if (unite.aJoue.action && unite.aJoue.deplacement) classes.push('epuisee');
     const couleurPV = ratio > 0.5 ? '#6fcf7a' : ratio > 0.25 ? '#f2a94b' : '#c4443a';
+    const ligne = enDeploiement
+        ? (placee ? '✔ placé' : '• à placer')
+        : unite.pv + '/' + unite.pvMax + ' PV' + (unite.capacite ? ' · ' + echappe(unite.capacite.nom) : '');
     return '<button type="button" class="' + classes.join(' ') + '" data-action="choisir-marine" data-id="' + echappe(unite.id) + '">'
         + portraitSvg(unite)
         + '<span class="carte-infos">'
         + '<span class="carte-nom">' + echappe(unite.nom) + '</span>'
         + '<span class="barre-pv"><span style="width:' + Math.round(ratio * 100) + '%;background:' + couleurPV + '"></span></span>'
-        + '<span class="carte-pv">' + unite.pv + '/' + unite.pvMax + ' PV'
-        + (unite.capacite ? ' · ' + echappe(unite.capacite.nom) : '') + '</span>'
+        + '<span class="carte-pv">' + ligne + '</span>'
         + '</span></button>';
 }
 
 export function majHud(etat) {
     const { partie, selection, modeCapacite, objectif } = etat;
     if (!partie) return;
+    const enDeploiement = partie.phase === 'deploiement';
     const elTour = document.getElementById('hud-tour');
     const elObj = document.getElementById('hud-objectif');
     const btnFin = document.getElementById('btn-fin-tour');
     const fiche = document.getElementById('fiche-unite');
-    if (elTour) elTour.textContent = 'Tour ' + partie.tour;
+    if (elTour) elTour.textContent = enDeploiement ? 'Déploiement' : 'Tour ' + partie.tour;
     if (elObj) elObj.textContent = objectif || '';
-    if (btnFin) btnFin.disabled = partie.phase !== 'joueur' || !!partie.resultat;
+    if (btnFin) {
+        btnFin.textContent = enDeploiement ? 'Commencer le combat ▶' : 'Fin du tour ▶';
+        btnFin.disabled = enDeploiement
+            ? !deploiementComplet(partie)
+            : (partie.phase !== 'joueur' || !!partie.resultat);
+    }
     if (!fiche) return;
 
     const marines = partie.unites.filter(u => u.equipe === 'joueur');
-    const cartes = marines.map(u => carteHeros(u, selection)).join('');
+    const cartes = marines.map(u => carteHeros(u, selection, enDeploiement, enDeploiement ? estPlacee(partie, u) : true)).join('');
 
     let detail;
     if (!selection || selection.pv <= 0) {
-        detail = '<div class="fiche-detail"><p class="aide">Touchez une carte de héros ou un marine sur la carte pour agir.</p></div>';
+        detail = '<div class="fiche-detail"><p class="aide">' + (enDeploiement
+            ? 'Touchez une carte de héros puis une case en surbrillance pour le déployer.'
+            : 'Touchez une carte de héros ou un marine sur la carte pour agir.') + '</p></div>';
+    } else if (enDeploiement) {
+        const u = selection;
+        const placee = estPlacee(partie, u);
+        detail = '<div class="fiche-detail">'
+            + '<div class="fiche-nom">' + echappe(u.nom)
+            + '<span class="fiche-grade">' + echappe(u.marine ? gradeDe(u.marine.niveau) : '') + '</span></div>'
+            + '<div class="fiche-stats">' + (placee
+                ? 'Placé sur le champ de bataille — touchez une autre case pour le déplacer.'
+                : 'En réserve : choisissez une case en surbrillance pour le déployer.') + '</div>'
+            + '<div class="fiche-arme">' + echappe(u.arme.nom) + ' · '
+            + (u.arme.type === 'melee' ? 'mêlée' : 'tir ' + u.arme.porteeMin + '-' + u.arme.porteeMax)
+            + ' · ' + u.arme.degats + ' dégâts</div>'
+            + '</div>';
     } else {
         const u = selection;
         const dispo = capaciteUtilisable(partie, u);
@@ -418,7 +491,7 @@ export function majHud(etat) {
             + '<div class="fiche-nom">' + echappe(u.nom)
             + '<span class="fiche-grade">' + echappe(u.marine ? gradeDe(u.marine.niveau) : '') + '</span></div>'
             + '<div class="fiche-stats">❤ ' + u.pv + '/' + u.pvMax + ' PV (' + (u.blessures || 1)
-            + ' blessures × ' + (u.pvParBlessure || 100) + ') · 🛡 Sv ' + (u.sauvegarde || 30) + '+'
+            + ' blessures × ' + (u.pvParBlessure || 125) + ') · 🛡 Sv ' + (u.sauvegarde || 30) + '+'
             + ' · T ' + (u.endurance || 4) + ' · F ' + (u.force || 4)
             + ' · 👟 ' + u.deplacement + ' · ⚔ ' + degats + ' dég.</div>'
             + '<div class="fiche-arme">' + echappe(u.arme.nom) + ' · '

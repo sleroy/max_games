@@ -65,21 +65,21 @@ export default function scenario(t) {
     const u2 = X.unitesDe(p2, 'joueur')[0];
     const imm2 = X.unitesDe(p2, 'ennemi')[0];
     t.egal(30, u2.arme.perceArmure, 'épée énergétique : perce 30/100');
-    t.egal(200, X.degatsAttaque(p2, u2, imm2), 'épée énergétique : 200 PV contre l\'Immortel');
+    t.egal(250, X.degatsAttaque(p2, u2, imm2), 'épée énergétique : 250 PV contre l\'Immortel');
 
     const fuseur = C.creerMarine({ nom: 'Fuseur', arme: 'fuseur' });
     const p3 = partieAvec(fuseur);
     const u3 = X.unitesDe(p3, 'joueur')[0];
     const imm3 = X.unitesDe(p3, 'ennemi')[0];
     t.egal(40, u3.arme.perceArmure, 'fuseur : perce 40/100');
-    t.egal(300, X.degatsAttaque(p3, u3, imm3), 'fuseur : 300 PV contre l\'Immortel');
+    t.egal(375, X.degatsAttaque(p3, u3, imm3), 'fuseur : 375 PV contre l\'Immortel');
 
     // --- Armure terminator : +6 PV, armure 3, −1 déplacement ----------------
     const termi = C.creerMarine({ nom: 'Termi', arme: 'bolter' });
     termi.armure = 'terminator';
     const p4 = partieAvec(termi);
     const u4 = X.unitesDe(p4, 'joueur')[0];
-    t.egal(400, u4.pvMax, 'Terminator : 4 blessures × 100 PV');
+    t.egal(500, u4.pvMax, 'Terminator : 4 blessures × 125 PV');
     t.egal(30, u4.armure, 'Terminator : armure 30/100');
     t.egal(3, u4.deplacement, 'Terminator : −1 déplacement');
 

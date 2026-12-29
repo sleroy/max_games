@@ -29,6 +29,7 @@ publiés sur **GitHub Pages**.
 | ![Slime Adventure](docs/screenshots/slime.jpg) **Slime Adventure** | ![Page de démo](docs/screenshots/demo.jpg) **Page de démo** |
 | ![WH40k : accueil](docs/screenshots/wh40k-accueil.jpg) **WH40k : accueil** | ![WH40k : combat](docs/screenshots/wh40k-combat.jpg) **WH40k : combat** |
 | ![WH40k : campagne](docs/screenshots/wh40k-campagne.jpg) **WH40k : campagne** | ![WH40k : armurerie](docs/screenshots/wh40k-armurerie.jpg) **WH40k : armurerie** |
+| ![WH40k : préparation de mission](docs/screenshots/wh40k-preparation.jpg) **WH40k : préparation (choix des héros)** | ![WH40k : déploiement](docs/screenshots/wh40k-deploiement.jpg) **WH40k : déploiement sur la carte** |
 
 ## Structure
 

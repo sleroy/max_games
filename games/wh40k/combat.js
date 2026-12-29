@@ -274,7 +274,7 @@ export function ennemisAPortee(partie, unite, depuis) {
 /** Déplace une unité (une seule fois par tour). */
 export function deplacerUnite(partie, unite, q, r) {
     if (partie.resultat) return { ok: false, raison: 'partie terminée' };
-    if (partie.phase !== 'joueur') return { ok: false, raison: 'hors combat' };
+    if (partie.phase === 'deploiement') return { ok: false, raison: 'hors combat' };
     if (unite.pv <= 0) return { ok: false, raison: 'unité morte' };
     if (unite.aJoue.deplacement) return { ok: false, raison: 'déplacement déjà utilisé' };
     if (unite.q === q && unite.r === r) return { ok: false, raison: 'déjà sur place' };
@@ -361,7 +361,7 @@ export function appliquerDegats(partie, cible, degats, critique) {
 export function attaquer(partie, attaquant, cible, options) {
     const o = options || {};
     if (partie.resultat) return { ok: false, raison: 'partie terminée' };
-    if (partie.phase !== 'joueur') return { ok: false, raison: 'hors combat' };
+    if (partie.phase === 'deploiement') return { ok: false, raison: 'hors combat' };
     if (attaquant.pv <= 0) return { ok: false, raison: 'unité morte' };
     if (!cible || cible.pv <= 0) return { ok: false, raison: 'cible invalide' };
     if (attaquant.equipe === cible.equipe) return { ok: false, raison: 'allié' };
@@ -411,7 +411,7 @@ function ajouterEffet(unite, effet, partie) {
 export function capaciteUtilisable(partie, unite) {
     if (!unite.capacite) return { ok: false, raison: 'aucune capacité' };
     if (partie.resultat) return { ok: false, raison: 'partie terminée' };
-    if (partie.phase !== 'joueur') return { ok: false, raison: 'hors combat' };
+    if (partie.phase === 'deploiement') return { ok: false, raison: 'hors combat' };
     if (unite.pv <= 0) return { ok: false, raison: 'unité morte' };
     if (unite.aJoue.action) return { ok: false, raison: 'action déjà utilisée' };
     if (unite.capacite.rechargeRestante > 0) return { ok: false, raison: 'en recharge' };

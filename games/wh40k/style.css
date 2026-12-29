@@ -150,6 +150,8 @@ button, select, input { font: inherit; color: inherit; }
     box-shadow: 0 0 0 1px rgba(242, 169, 75, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .carte-heros.epuisee { opacity: 0.55; }
+.carte-heros.a-placer { border-style: dashed; border-color: rgba(79, 195, 247, 0.65); }
+.carte-heros.placee { border-color: rgba(95, 180, 156, 0.85); }
 
 .portrait-svg { width: 42px; height: 42px; flex-shrink: 0; }
 
@@ -304,7 +306,12 @@ input:focus-visible {
     inset: 0;
     overflow-y: auto;
     padding: 1.5rem 1rem 3rem;
-    background: radial-gradient(circle at 50% 0%, #16202c 0%, var(--fond) 70%);
+    background:
+        linear-gradient(rgba(230, 226, 214, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(230, 226, 214, 0.025) 1px, transparent 1px),
+        radial-gradient(circle at 72% 12%, rgba(242, 169, 75, 0.09), transparent 24rem),
+        var(--fond);
+    background-size: 32px 32px, 32px 32px, auto, auto;
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -500,27 +507,40 @@ input:focus-visible {
 .reserve-boutons .btn-fantome { font-size: 0.78rem; padding: 0.3rem 0.6rem; min-height: 34px; }
 
 /* --- Armurerie --- */
-.onglets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.9rem 0; }
+.carte-armurerie { width: min(1180px, 100%); }
+
+.onglets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.45rem;
+    margin: 1rem 0 0.85rem;
+}
 
 .onglet {
-    background: transparent;
+    background: rgba(11, 16, 22, 0.42);
     border: 1px solid var(--bord);
-    border-radius: 999px;
+    border-radius: 8px;
     color: var(--texte);
-    padding: 0.35rem 0.8rem;
+    padding: 0.55rem 0.75rem;
     cursor: pointer;
     font-size: 0.85rem;
-    min-height: 36px;
+    min-height: 44px;
+    text-align: left;
 }
 
 .onglet .niveau { color: var(--texte-doux); font-size: 0.75rem; }
-.onglet.actif { border-color: var(--ambre); color: var(--ambre); }
+.onglet.actif {
+    border-color: var(--ambre);
+    color: var(--ambre);
+    background: linear-gradient(135deg, rgba(242, 169, 75, 0.16), rgba(242, 169, 75, 0.03));
+    box-shadow: inset 3px 0 0 var(--ambre);
+}
 
 .fiche-marine {
-    background: var(--panneau-clair);
+    background: linear-gradient(145deg, rgba(27, 39, 51, 0.98), rgba(19, 27, 37, 0.98));
     border: 1px solid var(--bord);
     border-radius: 12px;
-    padding: 1rem 1.2rem;
+    padding: 1rem;
 }
 
 .fiche-marine h3 { margin: 1.1rem 0 0.4rem; }
@@ -529,23 +549,137 @@ input:focus-visible {
 .fiche-entete { margin-bottom: 0.4rem; }
 .fiche-entete .barre-xp { max-width: 320px; margin-top: 0.35rem; }
 
-.points { font-size: 0.92rem; }
-.points strong { color: var(--ambre); font-size: 1.1rem; }
+.armurerie-grille {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 1rem;
+}
 
-.caracs { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0.8rem; }
+.dossier-heros {
+    min-width: 0;
+    border-right: 1px solid var(--bord);
+    padding: 0.25rem 1rem 0.25rem 0.25rem;
+}
+
+.dossier-portrait {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.25;
+    margin-bottom: 0.55rem;
+    border: 1px solid rgba(242, 169, 75, 0.3);
+    background:
+        linear-gradient(135deg, rgba(242, 169, 75, 0.09), transparent 55%),
+        repeating-linear-gradient(45deg, transparent 0 8px, rgba(230, 226, 214, 0.025) 8px 9px),
+        #0b1016;
+}
+
+.dossier-portrait .portrait-svg {
+    width: 138px;
+    height: 138px;
+}
+
+.rarete-hero {
+    display: inline-block;
+    margin: 0.35rem 0;
+    color: var(--ambre);
+    border: 1px solid rgba(242, 169, 75, 0.38);
+    border-radius: 999px;
+    padding: 0.12rem 0.55rem;
+    font-size: 0.72rem;
+}
+
+.niveau-hero {
+    color: var(--texte-doux);
+    font-size: 0.78rem;
+    margin-bottom: 0.35rem;
+}
+
+.niveau-hero strong {
+    color: var(--texte);
+    font-size: 1.15rem;
+}
+
+.progression-principale {
+    min-width: 0;
+    padding: 0.2rem 0.2rem 0.1rem;
+}
+
+.points-ligne {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--bord);
+    padding-bottom: 0.65rem;
+    color: var(--texte-doux);
+    font-size: 0.82rem;
+}
+
+.points-ligne strong {
+    color: var(--ambre);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.caracs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; margin-top: 0.65rem; }
 
 .carac {
     display: grid;
-    grid-template-columns: 8.5rem 4.5rem auto 1fr;
+    grid-template-columns: minmax(5.5rem, 1fr) 4.2rem 34px;
     align-items: center;
     gap: 0.6rem;
     font-size: 0.85rem;
+    min-height: 62px;
+    padding: 0.55rem 0.65rem;
+    background: rgba(11, 16, 22, 0.42);
+    border: 1px solid var(--bord);
+    border-radius: 8px;
 }
 
 .carac-nom { font-weight: 600; }
 .carac-valeur { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--texte-doux); }
-.carac-effet { color: var(--texte-doux); font-size: 0.78rem; }
+.carac-effet { grid-column: 1 / -1; color: var(--texte-doux); font-size: 0.72rem; }
 .stats-calculees { font-size: 0.85rem; color: var(--texte); font-variant-numeric: tabular-nums; }
+
+.progression-sections {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 0.85rem;
+}
+
+.progression-sections section,
+.equipement-bloc {
+    background: rgba(11, 16, 22, 0.34);
+    border: 1px solid var(--bord);
+    border-radius: 9px;
+    padding: 0.75rem;
+}
+
+.progression-sections h3,
+.equipement-bloc h3 {
+    margin: 0 0 0.55rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--bord);
+    color: var(--texte);
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: 0.04em;
+}
+
+.equipement-bloc { margin-top: 0.65rem; }
+
+.equipements {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.equipements label { margin: 0 !important; }
+.equipements label span {
+    font-size: 0.72rem;
+    color: var(--texte-doux);
+    text-transform: none;
+}
 
 .choix { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .choix-fait { font-size: 0.85rem; color: var(--cap); margin: 0.2rem 0; }
@@ -559,6 +693,41 @@ input:focus-visible {
 .rapport-xp li { margin: 0.2rem 0; }
 .carte-rapport strong { color: var(--ambre); }
 
+/* --- Préparation de mission : choix des participants --- */
+.carte-preparation {
+    width: min(940px, 100%);
+    background: var(--panneau);
+    border: 1px solid var(--bord);
+    border-radius: 14px;
+    padding: 1.6rem 1.8rem;
+}
+
+.preparation-compteur { margin: 0.8rem 0 0.4rem; }
+.preparation-compteur strong { color: var(--ambre); font-size: 1.1rem; }
+
+.heros-choix-liste {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.6rem;
+    margin: 0.6rem 0 0.2rem;
+}
+
+.heros-choix {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--panneau-clair);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    padding: 0.5rem 0.7rem;
+    cursor: pointer;
+}
+
+.heros-choix.choisi { border-color: var(--ambre); box-shadow: 0 0 0 1px rgba(242, 169, 75, 0.45); }
+.heros-choix.bloque { opacity: 0.55; cursor: not-allowed; }
+.heros-choix input { width: 18px; height: 18px; accent-color: var(--ambre); flex-shrink: 0; }
+.heros-infos { display: flex; flex-direction: column; min-width: 0; }
+
 /* ---------------------------------------------------------------------------
    Petits écrans
    --------------------------------------------------------------------------- */
@@ -569,6 +738,13 @@ input:focus-visible {
     .carte-accueil, .carte-creation, .carte-campagne, .carte-armurerie, .carte-rapport {
         padding: 1.1rem 1rem;
     }
+    .armurerie-grille { grid-template-columns: 1fr; }
+    .dossier-heros { border-right: 0; border-bottom: 1px solid var(--bord); padding: 0 0 0.8rem; }
+    .dossier-portrait { max-height: 150px; }
+    .dossier-portrait .portrait-svg { width: 115px; height: 115px; }
+    .caracs { grid-template-columns: 1fr; }
+    .progression-sections { grid-template-columns: 1fr; }
+    .equipements { grid-template-columns: 1fr; }
     .carac { grid-template-columns: 6.5rem 3.5rem auto; }
     .carac-effet { grid-column: 1 / -1; }
     .mission { flex-wrap: wrap; }
