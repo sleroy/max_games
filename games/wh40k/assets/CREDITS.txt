@@ -7,8 +7,8 @@ Modèles, textures, sons : TOUT est généré par le code du jeu (géométries
 procédurales, textures dessinées en canvas, sons synthétisés en Web Audio).
 Aucune police ou musique externe n'est utilisée dans ce jeu.
 
-Portraits (adaptés en JPEG 400 × 400) :
-- portrait-wh40k-1.jpg à portrait-wh40k-12.jpg : recadrages des feuilles de
-  portraits/fiches personnages fournies pour le projet personnel. Les images
-  originales doivent rester attribuées à leurs auteurs respectifs dans les
-  crédits de campagne lorsqu'elles sont publiées.
+Portraits générés (adaptés en JPEG 700 × 700) :
+- Gemini_Generated_Image_ee88eb013a936523.jpeg : feuille source générée par
+  Google Gemini pour ce projet personnel.
+- gemini-portrait-01.jpg à gemini-portrait-16.jpg : 16 recadrages JPG de la
+  feuille source ci-dessus.

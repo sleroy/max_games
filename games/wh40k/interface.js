@@ -412,9 +412,9 @@ export function htmlRapport(rapport, mission) {
 function portraitSvg(unite) {
     const cle = String(unite.id || unite.nom || unite.classe || 'marine');
     let somme = 0;
-    for (let i = 0; i < cle.length; i++) somme = (somme + cle.charCodeAt(i) * (i + 1)) % 12;
-    const portrait = unite.classe === 'sergent' ? '1' : String(somme + 1);
-    const src = 'assets/portrait-wh40k-' + portrait + '.jpg';
+    for (let i = 0; i < cle.length; i++) somme = (somme + cle.charCodeAt(i) * (i + 1)) % 16;
+    const portrait = String(somme + 1).padStart(2, '0');
+    const src = 'assets/gemini-portrait-' + portrait + '.jpg';
     const nom = echappe(unite.nom || unite.classe || 'Héros');
     return '<img class="portrait-svg" src="' + src + '" alt="Portrait de ' + nom + '" loading="lazy">';
 }
