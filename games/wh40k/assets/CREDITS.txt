@@ -7,19 +7,8 @@ Modèles, textures, sons : TOUT est généré par le code du jeu (géométries
 procédurales, textures dessinées en canvas, sons synthétisés en Web Audio).
 Aucune police ou musique externe n'est utilisée dans ce jeu.
 
-Portraits cosplay (adaptés en 700 × 700 JPEG) :
-- portrait-space-marine-1.jpg : "Hunting aliens - Space Marine Cosplay at
-  Awesome Con 2021", keyofnight, Wikimedia Commons, CC BY 2.0.
-  https://commons.wikimedia.org/wiki/File:Hunting_aliens_-_Space_Marine_Cosplay_at_Awesome_Con_2021.jpg
-- portrait-space-marine-2.jpg : "Space Marine Cosplay - MCM Comic Con 2016",
-  Altan Dilan, Wikimedia Commons, CC BY 2.0.
-  https://commons.wikimedia.org/wiki/File:Space_Marine_Cosplay_-_MCM_Comic_Con_2016_(27122904700).jpg
-- portrait-space-marine-3.jpg : "SDCC13 - Space Marine",
-  William Tung, Wikimedia Commons, CC BY-SA 2.0.
-  https://commons.wikimedia.org/wiki/File:SDCC13_-_Space_Marine_(9348045278).jpg
-- portrait-space-marine-4.jpg : "Space Marine of the Salamanders chapter",
-  5of7, Wikimedia Commons, CC BY-SA 2.0.
-  https://commons.wikimedia.org/wiki/File:Space_Marine_of_the_Salamanders_chapter_-_Warhammer_40%2C000.jpg
-- portrait-space-marine-5.jpg : "Space Marines Cosplay at Anime Central 2014",
-  tr.robinson, Wikimedia Commons, CC BY-SA 2.0.
-  https://commons.wikimedia.org/wiki/File:Space_Marines_Cosplay_at_Anime_Central_2014.jpg
+Portraits (adaptés en JPEG 400 × 400) :
+- portrait-wh40k-1.jpg à portrait-wh40k-12.jpg : recadrages des feuilles de
+  portraits/fiches personnages fournies pour le projet personnel. Les images
+  originales doivent rester attribuées à leurs auteurs respectifs dans les
+  crédits de campagne lorsqu'elles sont publiées.
