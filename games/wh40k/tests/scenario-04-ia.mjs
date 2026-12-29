@@ -99,4 +99,23 @@ export default function scenario(t) {
     IA.jouerTourIA(partie, IA.prng(5));
     t.faux(ennemis2[0].aJoue.action, 'une unité morte n\'agit pas');
     t.vrai(partie.evenements.some(e => e.type === 'degats' || e.type === 'deplacement'), 'l\'autre ennemi a bien agi');
+
+    // --- L'IA peut rejouer à chaque manche (déplacement et action remis à zéro)
+    partie = X.creerPartie(missionTest([{ type: 'boyz', pos: [8, 2] }]), escouade());
+    const mobile = X.unitesDe(partie, 'ennemi')[0];
+    const traces = [];
+    for (let manche = 0; manche < 2; manche++) {
+        X.finDeTourJoueur(partie);
+        t.faux(mobile.aJoue.deplacement, 'manche ' + (manche + 1) + ' : déplacement réinitialisé');
+        t.faux(mobile.aJoue.action, 'manche ' + (manche + 1) + ' : action réinitialisée');
+        const avant = mobile.q + ',' + mobile.r;
+        IA.jouerTourIA(partie, IA.prng(1));
+        t.vrai(mobile.aJoue.deplacement, 'manche ' + (manche + 1) + ' : l\'IA s\'est déplacée');
+        traces.push(avant + '>' + mobile.q + ',' + mobile.r);
+        if (!partie.resultat) X.finDeTourEnnemi(partie);
+    }
+    t.egal(2, new Set(traces).size, 'l\'IA s\'est déplacée à chacune des 2 manches');
+    X.finDeTourJoueur(partie);
+    IA.jouerTourIA(partie, IA.prng(1));
+    t.vrai(mobile.aJoue.action, 'au contact, l\'IA attaque à la manche suivante');
 }
